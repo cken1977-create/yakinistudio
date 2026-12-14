@@ -64,6 +64,9 @@ test('labels for back control and breadcrumbs', () => {
   assert.equal(labelForAdminPath('/admin/books/bills'), 'Bills')
   assert.equal(labelForAdminPath('/admin/books/bills/abc'), 'bill')
   assert.equal(labelForAdminPath('/admin/books/allocations'), 'Splits')
+  assert.equal(labelForAdminPath('/admin/books/payees'), 'Landlords and vendors')
+  assert.equal(labelForAdminPath('/admin/books/payees/abc?year=2025'), 'folder')
+  assert.equal(labelForAdminPath('/admin/books/1099?year=2025'), '1099 tracker')
 })
 
 test('section nav is role-aware and marks the active section', () => {

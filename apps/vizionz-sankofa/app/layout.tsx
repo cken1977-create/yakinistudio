@@ -15,8 +15,7 @@ import { validateBrandConfig } from '@yakini/config'
 import { config } from '@/config/brand'
 import { Topbar, Header, Footer } from '@/components'
 import { PublicOnly } from '@/components/PublicChrome'
-import { Analytics } from '@vercel/analytics/next'
-import { SpeedInsights } from '@vercel/speed-insights/next'
+import { SafeAnalytics } from '@/components/SafeAnalytics'
 
 // Build-time validation — fails the build if config is invalid
 const validation = validateBrandConfig(config)
@@ -59,8 +58,7 @@ export default function RootLayout({
             <Footer config={config} />
           </PublicOnly>
         </BrandProvider>
-        <Analytics />
-        <SpeedInsights />
+        <SafeAnalytics />
       </body>
     </html>
   )

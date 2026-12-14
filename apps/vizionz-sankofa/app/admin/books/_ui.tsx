@@ -40,6 +40,8 @@ export function BooksShell({ title, trail, role, msg, error, children }: {
         <Link href="/admin/books/banking">Banking</Link>
         <Link href="/admin/books/grants">Grants</Link>
         <Link href="/admin/books/bills">Bills</Link>
+        <Link href="/admin/books/payees">Landlords &amp; vendors</Link>
+        <Link href="/admin/books/1099">1099</Link>
         <Link href="/admin/books/allocations">Splits</Link>
         <Link href="/admin/books/periods">Months</Link>
         <Link href="/admin/books/trial-balance">Trial balance</Link>
@@ -77,5 +79,18 @@ export async function OfficerBanner() {
       {open ? <>{open} personal-account transfer(s) need attention. </> : null}
       <Link href="/admin/books/banking/personal">Review</Link>
     </p>
+  )
+}
+
+const CHIP_COLORS: Record<string, string> = {
+  missing: '#9B1C1C', requested: '#8A5A00', received: '#1D4F91', approved: '#1E6B35', not_needed: '#6B6475',
+  outdated: '#8A5A00', pending_review: '#1D4F91', pending: '#1D4F91', rejected: '#9B1C1C', on_file: '#6B6475',
+}
+/** A small status label for folder items. */
+export function Chip({ value }: { value: string }) {
+  return (
+    <span style={{ fontSize: 12, color: CHIP_COLORS[value] ?? '#333', border: '1px solid currentColor', borderRadius: 999, padding: '1px 8px', whiteSpace: 'nowrap' }}>
+      {value.replace(/_/g, ' ')}
+    </span>
   )
 }
