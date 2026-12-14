@@ -34,6 +34,8 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   // Built from the single participant entry; RLS limits case managers to their caseload.
   { href: '/admin/reports', label: 'Funder Reports', roles: 'all' },
   { href: '/admin/donors', label: 'Donors', roles: EXEC_OP_LEAD },
+  // The books. The database also requires a finance role to see anything.
+  { href: '/admin/books', label: 'Books', roles: EXEC_OP_LEAD },
   { href: '/admin/documents', label: 'Documents', roles: EXEC_OP },
   { href: '/admin/media', label: 'Photos & Videos', roles: EXEC_OP },
   { href: '/admin/intelligence', label: 'Intelligence', roles: 'all' },
@@ -57,6 +59,10 @@ const EXTRA_LABELS: Array<[RegExp, string]> = [
   [/^\/admin\/organizations\/[^/]+$/, 'organization'],
   [/^\/admin\/grants\/[^/]+$/, 'grant'],
   [/^\/admin\/donors\/[^/]+$/, 'donor'],
+  [/^\/admin\/books\/entries\/new$/, 'New entry'],
+  [/^\/admin\/books\/entries\/[^/]+$/, 'journal entry'],
+  [/^\/admin\/books\/periods$/, 'Months'],
+  [/^\/admin\/books\/trial-balance$/, 'Trial balance'],
 ]
 
 export function sectionsForRole(role: VsAccessRole | null): AdminSection[] {

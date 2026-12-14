@@ -50,6 +50,10 @@ test('labels for back control and breadcrumbs', () => {
   assert.equal(labelForAdminPath('/admin/coalition/abc?tab=checkins'), 'partner')
   assert.equal(labelForAdminPath('/admin/obr/abc'), 'OBR intake')
   assert.equal(labelForAdminPath('/admin/integrations/google/x/sheets'), 'Google Sheets')
+  assert.equal(labelForAdminPath('/admin/books'), 'Books')
+  assert.equal(labelForAdminPath('/admin/books/entries/new'), 'New entry')
+  assert.equal(labelForAdminPath('/admin/books/entries/abc'), 'journal entry')
+  assert.equal(labelForAdminPath('/admin/books/trial-balance'), 'Trial balance')
 })
 
 test('section nav is role-aware and marks the active section', () => {
@@ -59,6 +63,8 @@ test('section nav is role-aware and marks the active section', () => {
   assert.ok(sectionsForRole('leadership_readonly').some((s) => s.href === '/admin/forms'))
   assert.equal(labelForAdminPath('/admin/forms'), 'Forms')
   assert.ok(!cm.includes('/admin/donors'))
+  assert.ok(!cm.includes('/admin/books'), 'case managers do not see the books')
+  assert.ok(sectionsForRole('executive').some((s) => s.href === '/admin/books'))
   assert.ok(!cm.includes('/admin/obr'), 'case managers do not see OBR')
   assert.ok(sectionsForRole('leadership_readonly').some((s) => s.href === '/admin/obr'))
   assert.ok(sectionsForRole('operator').some((s) => s.href === '/admin/media'))
