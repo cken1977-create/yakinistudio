@@ -34,3 +34,4 @@ psql -v ON_ERROR_STOP=1 -d "$DB" -f tests/finance-ledger-tests.sql
 psql -v ON_ERROR_STOP=1 -d "$DB" -f tests/finance-banking-tests.sql
 psql -v ON_ERROR_STOP=1 -d "$DB" -f tests/finance-grants-tests.sql
 psql -v ON_ERROR_STOP=1 -d "$DB" -f tests/finance-payee-folder-tests.sql
+psql -v ON_ERROR_STOP=1 -d "$DB" -f tests/finance-reports-tests.sql
