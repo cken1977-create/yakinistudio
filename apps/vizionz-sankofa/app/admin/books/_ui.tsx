@@ -4,6 +4,8 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { AdminCrumbs, type Crumb } from '@/components/admin/nav/AdminCrumbs'
 import { ROLE_LABELS, type FinanceRole } from '@/lib/finance/ledger'
+import { formatCents } from '@/lib/finance/money'
+import { createClient } from '@/lib/supabase/server'
 
 export const box: React.CSSProperties = {
   background: '#fff', border: '1px solid #E7E2EE', borderRadius: 12, padding: 20, marginBottom: 20,
@@ -35,9 +37,11 @@ export function BooksShell({ title, trail, role, msg, error, children }: {
       <nav style={{ display: 'flex', gap: 16, fontSize: 14, margin: '8px 0 20px', flexWrap: 'wrap' }}>
         <Link href="/admin/books">Overview</Link>
         <Link href="/admin/books/entries/new">New entry</Link>
+        <Link href="/admin/books/banking">Banking</Link>
         <Link href="/admin/books/periods">Months</Link>
         <Link href="/admin/books/trial-balance">Trial balance</Link>
       </nav>
+      {role ? <OfficerBanner /> : null}
       {msg ? <p role="status" style={{ ...box, background: '#EEF8F0', borderColor: '#B7DFC0' }}>{msg}</p> : null}
       {error ? <p role="alert" style={{ ...box, background: '#FDEEEE', borderColor: '#F2C1C1' }}>{error}</p> : null}
       {children}
@@ -50,5 +54,25 @@ export function NoFinanceAccess() {
     <div style={box}>
       <p style={{ margin: 0 }}>You do not have access to the books. A finance admin can add you with a finance role.</p>
     </div>
+  )
+}
+
+/** Due from officer and open personal transfers: shown on every Books screen until cleared. */
+export async function OfficerBanner() {
+  const supabase = await createClient()
+  const { data } = await supabase.rpc('vs_fin_officer_summary')
+  const row = (Array.isArray(data) ? data[0] : data) as { due_from_officer_cents: number; advances_cents: number; open_transfers: number } | null
+  if (!row) return null
+  const due = Number(row.due_from_officer_cents)
+  const adv = Number(row.advances_cents)
+  const open = Number(row.open_transfers)
+  if (!due && !adv && !open) return null
+  return (
+    <p role="note" style={{ ...box, background: '#FFF4E5', borderColor: '#F3C98B', fontSize: 14 }}>
+      {due ? <>Due from officer: <strong>{formatCents(due)}</strong>. </> : null}
+      {adv ? <>Officer advances outstanding: <strong>{formatCents(adv)}</strong>. </> : null}
+      {open ? <>{open} personal-account transfer(s) need attention. </> : null}
+      <Link href="/admin/books/banking/personal">Review</Link>
+    </p>
   )
 }

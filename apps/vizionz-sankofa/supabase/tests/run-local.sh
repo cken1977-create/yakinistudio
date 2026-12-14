@@ -31,3 +31,4 @@ psql -v ON_ERROR_STOP=1 -d "$DB" -f tests/document-bucket-tests.sql
 psql -v ON_ERROR_STOP=1 -d "$DB" -f tests/housing-forms-tests.sql
 psql -v ON_ERROR_STOP=1 -d "$DB" -f tests/finance-foundation-tests.sql
 psql -v ON_ERROR_STOP=1 -d "$DB" -f tests/finance-ledger-tests.sql
+psql -v ON_ERROR_STOP=1 -d "$DB" -f tests/finance-banking-tests.sql
