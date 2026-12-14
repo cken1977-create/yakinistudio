@@ -67,6 +67,12 @@ const EXTRA_LABELS: Array<[RegExp, string]> = [
   [/^\/admin\/books\/banking\/personal$/, 'Personal transfers'],
   [/^\/admin\/books\/banking\/lines\/[^/]+$/, 'bank line'],
   [/^\/admin\/books\/banking\/[^/]+$/, 'bank month'],
+  [/^\/admin\/books\/grants$/, 'Grants'],
+  [/^\/admin\/books\/grants\/[^/]+$/, 'award'],
+  [/^\/admin\/books\/requisitions\/[^/]+$/, 'requisition'],
+  [/^\/admin\/books\/bills$/, 'Bills'],
+  [/^\/admin\/books\/bills\/[^/]+$/, 'bill'],
+  [/^\/admin\/books\/allocations$/, 'Splits'],
 ]
 
 export function sectionsForRole(role: VsAccessRole | null): AdminSection[] {

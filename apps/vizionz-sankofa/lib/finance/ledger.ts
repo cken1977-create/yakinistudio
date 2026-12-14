@@ -40,6 +40,8 @@ export type LineInput = {
   credit: string
   functionalClass?: string
   description?: string
+  /** Grant budget line (required by the database for costs on an award's fund). */
+  budgetLineId?: string
 }
 
 export type ParsedLine = {
@@ -50,6 +52,7 @@ export type ParsedLine = {
   creditCents: number
   functionalClass: FunctionalClass | null
   description: string | null
+  budgetLineId: string | null
 }
 
 function isBlank(row: LineInput): boolean {
@@ -87,6 +90,7 @@ export function parseLines(rows: LineInput[]): { lines: ParsedLine[]; errors: st
       creditCents: Math.max(credit ?? 0, 0),
       functionalClass: fc ? (fc as FunctionalClass) : null,
       description: (row.description ?? '').trim() || null,
+      budgetLineId: (row.budgetLineId ?? '').trim() || null,
     })
   }
   return { lines, errors }

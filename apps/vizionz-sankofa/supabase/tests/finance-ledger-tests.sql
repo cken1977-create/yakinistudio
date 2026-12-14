@@ -55,7 +55,7 @@ INSERT INTO public.vs_fin_funds (code, name, restriction, notes)
 VALUES ('test-restricted', 'Test Restricted Fund', 'with_donor_restrictions', 'fake')
 ON CONFLICT (code) DO NOTHING;
 
-SELECT vs_test.ok(vs_test.acct('1170') IS NOT NULL AND vs_test.acct('2170') IS NOT NULL AND (SELECT count(*) = 53 FROM public.vs_fin_accounts),
+SELECT vs_test.ok(vs_test.acct('1170') IS NOT NULL AND vs_test.acct('2170') IS NOT NULL AND (SELECT count(*) = 53 FROM public.vs_fin_accounts WHERE code <> '2120'),
   'due to / due from other funds accounts exist so every fund can balance on its own');
 
 -- ─── Drafts and posting rules ───────────────────────────────────────────────

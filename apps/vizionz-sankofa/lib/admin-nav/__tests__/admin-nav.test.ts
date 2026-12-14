@@ -58,6 +58,12 @@ test('labels for back control and breadcrumbs', () => {
   assert.equal(labelForAdminPath('/admin/books/banking/personal'), 'Personal transfers')
   assert.equal(labelForAdminPath('/admin/books/banking/lines/abc'), 'bank line')
   assert.equal(labelForAdminPath('/admin/books/banking/abc?month=2026-03'), 'bank month')
+  assert.equal(labelForAdminPath('/admin/books/grants'), 'Grants')
+  assert.equal(labelForAdminPath('/admin/books/grants/abc'), 'award')
+  assert.equal(labelForAdminPath('/admin/books/requisitions/abc'), 'requisition')
+  assert.equal(labelForAdminPath('/admin/books/bills'), 'Bills')
+  assert.equal(labelForAdminPath('/admin/books/bills/abc'), 'bill')
+  assert.equal(labelForAdminPath('/admin/books/allocations'), 'Splits')
 })
 
 test('section nav is role-aware and marks the active section', () => {
