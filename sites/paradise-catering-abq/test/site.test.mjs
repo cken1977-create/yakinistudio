@@ -74,12 +74,12 @@ function assertDefaultPage(html) {
   assert.doesNotMatch(html, /paradisecateringabq\.com/i);
   assert.doesNotMatch(html, /mailto:/i);
   assert.doesNotMatch(html, /<script/i);
-  assert.doesNotMatch(html, /\$25/);
+  assert.doesNotMatch(html, /Price coming soon/);
   assert.doesNotMatch(html, /smaller portion/i);
   assert.doesNotMatch(html, /paypal/i);
   assertNoVendors(html);
 
-  assert.equal(html.match(/Price coming soon/g)?.length, 2);
+  assert.equal(html.match(/\$25/g)?.length, 2);
   assert.equal(html.match(/Coming soon/g)?.length, 2);
   assert.match(html, /Friday \/ Saturday \/ Sunday/);
   assert.equal(
