@@ -230,12 +230,9 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
         perspective: 1400px;
       }
       .layer-back {
-        position: relative;
-        grid-column: 1;
-        grid-row: 2;
+        position: absolute;
+        inset: 0;
         z-index: 0;
-        height: 100%;
-        min-height: 0;
         overflow: hidden;
         pointer-events: none;
       }
@@ -264,16 +261,36 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
         height: 12%;
         background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.7), transparent 70%);
       }
-      .plate-photos { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
+      .plate-photos {
+        position: absolute;
+        inset: 4% 3% 8%;
+        z-index: 1;
+        overflow: hidden;
+        -webkit-mask-image: radial-gradient(ellipse at 50% 58%, #000 46%, transparent 78%);
+        mask-image: radial-gradient(ellipse at 50% 58%, #000 46%, transparent 78%);
+      }
       .shot { position: absolute; inset: 0; }
+      .shot-b { opacity: 0; animation: plate-cross 16s ease-in-out infinite; }
       .shot img {
         width: 100%;
         height: 100%;
         object-fit: cover;
-        object-position: center;
+        object-position: center 62%;
         animation: ken 22s ease-in-out infinite alternate;
       }
-      @keyframes ken { from { transform: scale(1); } to { transform: scale(1.07); } }
+      .plate-vignette {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        background: radial-gradient(ellipse at 50% 58%, transparent 42%, rgba(15, 15, 15, 0.28) 64%, rgba(15, 15, 15, 0.82) 84%, #0f0f0f 100%);
+      }
+      @keyframes ken { from { transform: scale(1); } to { transform: scale(1.08); } }
+      @keyframes plate-cross {
+        0%, 38% { opacity: 0; }
+        50%, 86% { opacity: 1; }
+        100% { opacity: 0; }
+      }
       .layer-front {
         position: relative;
         grid-column: 1;
@@ -322,21 +339,22 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
         letter-spacing: 0.16em;
         text-transform: uppercase;
       }
-      .hero h1 .line {
-        display: block;
-        opacity: 0;
-        transform: translateY(16px);
-        animation: line-in 0.9s ease forwards;
+      .hero h1, .hero h1 .line {
+        color: #fbebd9;
+        opacity: 1;
+        -webkit-text-fill-color: #fbebd9;
       }
-      .hero h1 .line + .line { animation-delay: 0.16s; }
-      .glow {
-        color: var(--gold);
-        background-image: linear-gradient(100deg, #fbebd9, #e3a948 55%, #d4541f);
-        -webkit-background-clip: text;
-        background-clip: text;
-        -webkit-text-fill-color: transparent;
+      .hero h1 .line { display: block; }
+      .hero h1 .accent {
+        color: #e3a948;
+        -webkit-text-fill-color: #e3a948;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .hero h1 .line { animation: line-in 0.7s ease both; }
+        .hero h1 .line + .line { animation-delay: 0.15s; }
       }
       @keyframes line-in {
+        from { opacity: 0; transform: translateY(12px); }
         to { opacity: 1; transform: none; }
       }
       .hero-copy { text-align: left; max-width: min(100%, 680px); padding-bottom: 4vh; }
@@ -562,9 +580,8 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
       .fine { margin: 0; }
       @media (min-width: 800px) {
         .hero { grid-template-columns: minmax(340px, 46%) 1fr; }
-        .layer-back { grid-column: 1; grid-row: 1; height: auto; min-height: 100vh; min-height: 100dvh; }
         .plate-stage { order: 0; grid-column: 2; grid-row: 1; aspect-ratio: auto; min-height: 100vh; min-height: 100dvh; }
-        .plate-photos { inset: 8% 6% 11%; }
+        .plate-photos { inset: 7% 5% 10%; }
         .plate-glow { left: 8%; right: 8%; top: 6%; bottom: 14%; }
         .layer-front { grid-column: 1; grid-row: 1; min-height: 100vh; min-height: 100dvh; display: flex; align-items: stretch; }
         .hero-ui { display: flex; flex-direction: column; justify-content: space-between; width: 100%; padding: 28px 28px 40px; }
@@ -582,6 +599,7 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
         html { scroll-behavior: auto; }
         .hero h1 .line,
         .shot img,
+        .shot-b,
         .wisp,
         main > section:not(.hero),
         .bar,
@@ -592,6 +610,7 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
           transform: none;
           transition: none;
         }
+        .shot-b { opacity: 0; }
       }
     </style>
   </head>
@@ -618,6 +637,11 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
               ${cfg.HERO_IMAGE.webpSrcset ? `<source type="image/webp" srcset="${escapeHtml(cfg.HERO_IMAGE.webpSrcset)}" sizes="(max-width: 899px) 100vw, 58vw">` : ""}
               <img src="${escapeHtml(cfg.HERO_IMAGE.src)}"${cfg.HERO_IMAGE.srcset ? ` srcset="${escapeHtml(cfg.HERO_IMAGE.srcset)}" sizes="(max-width: 899px) 100vw, 58vw"` : ""} width="${cfg.HERO_IMAGE.width}" height="${cfg.HERO_IMAGE.height}" alt="${escapeHtml(cfg.HERO_IMAGE.alt)}" fetchpriority="high" decoding="async">
             </picture>
+            ${cfg.HERO_IMAGE.crossfadeSrc ? `<picture class="shot shot-b">
+              ${cfg.HERO_IMAGE.crossfadeWebp ? `<source type="image/webp" srcset="${escapeHtml(cfg.HERO_IMAGE.crossfadeWebp)}">` : ""}
+              <img src="${escapeHtml(cfg.HERO_IMAGE.crossfadeSrc)}" width="${cfg.HERO_IMAGE.crossfadeWidth}" height="${cfg.HERO_IMAGE.crossfadeHeight}" alt="${escapeHtml(cfg.HERO_IMAGE.crossfadeAlt)}" decoding="async">
+            </picture>` : ""}
+            <div class="plate-vignette" aria-hidden="true"></div>
           </div>
         </div>
         <div class="layer-front">
@@ -630,7 +654,7 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
               ${orderNotice()}
             </div>
             <div class="hero-copy">
-              <h1 id="page-title"><span class="line">Smoked &amp; <span class="glow">fire-grilled.</span></span><span class="line">Plated for the people you <span class="glow">love.</span></span></h1>
+              <h1 id="page-title"><span class="line">Smoked &amp; <span class="accent">fire-grilled.</span></span><span class="line">Plated for the people you love.</span></h1>
               <p class="sub">Plates, bowls, and catering for pickup in Albuquerque.</p>
               <a class="btn" href="#order">Order Now</a>
             </div>

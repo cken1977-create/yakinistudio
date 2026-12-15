@@ -91,8 +91,11 @@ function assertDefaultPage(html) {
 
   assert.match(html, /Paradise Catering/);
   assert.match(html, /ABQ · Smoked &amp; Fire-Grilled/);
-  assert.match(html, /Smoked &amp; <span class="glow">fire-grilled\.<\/span>/);
-  assert.match(html, /Plated for the people you <span class="glow">love\.<\/span>/);
+  assert.match(html, /Smoked &amp; <span class="accent">fire-grilled\.<\/span>/);
+  assert.match(html, /Plated for the people you love\./);
+  assert.doesNotMatch(html, /-webkit-text-fill-color:\s*transparent/);
+  assert.match(html, /color: #fbebd9/);
+  assert.match(html, /class="shot shot-b"/);
   assert.doesNotMatch(html, /Golden Ember/);
   assert.match(html, /font-family: "Inter"/);
   assert.match(html, /font-family: "JetBrains Mono"/);

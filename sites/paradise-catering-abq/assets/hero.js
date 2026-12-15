@@ -218,6 +218,18 @@
     if (!reduce) requestAnimationFrame(frame);
   }
 
+  var lines = document.querySelectorAll(".hero h1 .line");
+  function solidHeadline() {
+    for (var i = 0; i < lines.length; i++) {
+      lines[i].style.opacity = "1";
+      lines[i].style.webkitTextFillColor = "#fbebd9";
+      var accent = lines[i].querySelector(".accent");
+      if (accent) accent.style.webkitTextFillColor = "#e3a948";
+    }
+  }
+  if (reduce) solidHeadline();
+  else window.setTimeout(solidHeadline, 850);
+
   document.documentElement.classList.add("embers-live");
   if (!reduce) {
     window.addEventListener("pointermove", function (event) {

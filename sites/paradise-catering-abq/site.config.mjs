@@ -40,16 +40,22 @@ export const PLATE_PRICE = "$25";
 
 /**
  * The one hero photograph. To swap it, put the new file in assets/images/
- * and change the paths below, then run node build.mjs.
- * srcset is optional. Leave it "" to use src alone.
+ * and change src (and webpSrcset, if you have a webp). Then run node build.mjs.
+ * crossfadeSrc is the Bayou chicken plate that fades in behind that photo.
+ * Set crossfadeSrc to "" to show only the main image.
  */
 export const HERO_IMAGE = {
   src: "images/salmon-full.jpg",
-  srcset: "images/salmon.jpg 1200w, images/salmon-full.jpg 1600w",
-  webpSrcset: "images/salmon.webp 1200w, images/salmon-full.webp 1600w",
+  srcset: "",
+  webpSrcset: "images/salmon-full.webp 1600w",
   width: 1600,
-  height: 1200,
+  height: 830,
   alt: "Glazed salmon with shrimp and yellow rice on a white plate",
+  crossfadeSrc: "images/chicken.jpg",
+  crossfadeWebp: "images/chicken.webp",
+  crossfadeWidth: 1100,
+  crossfadeHeight: 1150,
+  crossfadeAlt: "Stuffed chicken breast with orange sauce and green onions on mashed potatoes",
 };
 
 /** Price for both bowls. One size. */
