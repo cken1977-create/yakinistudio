@@ -54,7 +54,7 @@ export const PLATES_ORDER_URL = "";
 export const BOWLS_ORDER_URL = "";
 export const ADDONS_ORDER_URL = "";
 
-/** Paradise Chixn on Facebook. */
+/** Facebook page. */
 export const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61597364224626";
 
 /**

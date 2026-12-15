@@ -79,7 +79,7 @@ function orderAction(cfg, url, smsBody) {
 }
 
 const DESCRIPTION =
-  "Paradise Catering ABQ, from the kitchen of Paradise Chixn. Plates, bowls, and chef-driven catering in Albuquerque. Call or text (505) 750-9202.";
+  "Golden Ember catering in Albuquerque. Smoked and fire-grilled plates and bowls for pickup. Call or text (505) 750-9202.";
 
 const ORDER_NOTICE =
   "Pickup only, no delivery · Pickup Friday, Saturday or Sunday · Order by Thursday 5:00 PM MST";
@@ -139,35 +139,36 @@ export function renderPage(cfg) {
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Paradise Catering ABQ</title>
+    <title>Golden Ember · Catering · Albuquerque</title>
     <meta name="description" content="${escapeHtml(DESCRIPTION)}">
-${robots}    <meta name="theme-color" content="#0f0f0f">
-    <meta property="og:title" content="Paradise Catering ABQ">
+${robots}    <meta name="theme-color" content="#04060C">
+    <meta property="og:title" content="Golden Ember · Catering · Albuquerque">
     <meta property="og:description" content="${escapeHtml(DESCRIPTION)}">
     <meta property="og:type" content="website">
-    <meta property="og:image" content="images/hero.jpg">
-    <meta property="og:image:alt" content="${escapeHtml(HERO_ALT)}">
-    <link rel="icon" href="favicon.png" type="image/png">
+    <meta property="og:image" content="images/salmon.jpg">
+    <meta property="og:image:alt" content="${escapeHtml(SALMON_ALT)}">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <link rel="preload" href="fonts/anton-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
     <style>
       @font-face {
-        font-family: "Anton";
+        font-family: "Cormorant Garamond";
         font-style: normal;
-        font-weight: 400;
+        font-weight: 500;
         font-display: swap;
-        src: url("fonts/anton-latin.woff2") format("woff2");
+        src: url("fonts/cormorant-garamond-latin.woff2") format("woff2");
       }
       :root {
-        --charcoal: #0f0f0f;
-        --panel: #171717;
-        --ink: #0f0f0f;
-        --cream: #fbebd9;
-        --orange: #d4541f;
-        --gold: #e3a948;
-        --line: #2c2c2c;
-        --display: "Anton", "Arial Narrow", Impact, sans-serif;
-        --body: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+        --charcoal: #04060c;
+        --panel: #0b1222;
+        --ink: #04060c;
+        --cream: #f6f1e6;
+        --orange: #c9a14a;
+        --gold: #c9a14a;
+        --gold-bright: #f3d98b;
+        --line: #1c2744;
+        --display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+        --body: Georgia, "Iowan Old Style", Palatino, "Palatino Linotype", serif;
       }
       *, *::before, *::after { box-sizing: border-box; }
       html { scroll-behavior: smooth; }
@@ -201,10 +202,85 @@ ${robots}    <meta name="theme-color" content="#0f0f0f">
       }
       .skip:focus { top: 12px; }
       .wrap { width: min(1080px, calc(100% - 32px)); margin-inline: auto; }
-      .site-header { padding: 22px 0 6px; text-align: center; }
-      .logo-link { display: inline-block; }
-      .logo { width: min(300px, 78vw); height: auto; margin-inline: auto; }
-      .hero-copy { text-align: center; }
+      .hero {
+        position: relative;
+        min-height: 100vh;
+        min-height: 100dvh;
+        background: #04060c;
+      }
+      .hero-stage { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+      .hero-sky {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, #04060c 0%, #060b24 58%, #0a1430 100%);
+      }
+      .skyline { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: min(48vh, 440px); }
+      .ridge, .city { transform-origin: center bottom; }
+      #embers { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      .ember-still { position: absolute; inset: 0; }
+      html.embers-live .ember-still { display: none; }
+      .ember-still i {
+        position: absolute;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #f3d98b;
+        box-shadow: 0 0 10px #c9a14a;
+      }
+      .hero-ui {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 100vh;
+        min-height: 100dvh;
+        width: min(1080px, calc(100% - 32px));
+        margin-inline: auto;
+        padding: 22px 0 36px;
+      }
+      .wordmark { color: inherit; text-decoration: none; display: inline-block; }
+      .wordmark-name {
+        display: block;
+        font-family: var(--display);
+        font-weight: 500;
+        font-size: clamp(2.6rem, 8vw, 3.6rem);
+        line-height: 0.9;
+        color: var(--gold-bright);
+      }
+      .wordmark-label {
+        display: block;
+        margin-top: 8px;
+        color: var(--gold);
+        font-family: var(--body);
+        font-size: 0.78rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      .hero-copy { text-align: left; max-width: min(100%, 680px); padding-bottom: 4vh; }
+      .hero h1 {
+        text-transform: none;
+        font-weight: 500;
+        font-size: clamp(2.45rem, 6.2vw, 5.15rem);
+        line-height: 0.96;
+        color: #f7f1e4;
+        margin: 0 0 14px;
+      }
+      .hero .sub { color: #f3d98b; font-size: 1.15rem; max-width: 28em; }
+      .hero .btn {
+        width: min(280px, 100%);
+        margin-top: 8px;
+        background: #f3d98b;
+        color: #04060c;
+        border-color: #f3d98b;
+      }
+      .hero .order-notice {
+        background: rgba(4, 6, 12, 0.78);
+        color: #f3d98b;
+        border: 1px solid #c9a14a;
+        text-align: left;
+        margin: 22px 0 0;
+      }
       .eyebrow {
         margin: 0;
         color: var(--gold);
@@ -213,7 +289,7 @@ ${robots}    <meta name="theme-color" content="#0f0f0f">
         letter-spacing: 0.16em;
         text-transform: uppercase;
       }
-      h1, h2, h3 { font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: 0.02em; }
+      h1, h2, h3 { font-family: var(--display); font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--gold-bright); }
       h1 {
         margin: 8px 0 10px;
         font-size: clamp(2.7rem, 12vw, 5.25rem);
@@ -221,12 +297,6 @@ ${robots}    <meta name="theme-color" content="#0f0f0f">
         text-wrap: balance;
       }
       .sub { margin: 0 0 18px; font-size: 1.15rem; }
-      .hero-frame { margin: 8px 0 18px; }
-      .hero-frame img { width: 100%; height: auto; background: #141414; }
-      .slash {
-        height: 10px;
-        background: linear-gradient(100deg, var(--orange) 0 74%, var(--gold) 74% 100%);
-      }
       .btn {
         display: flex;
         align-items: center;
@@ -378,9 +448,7 @@ ${robots}    <meta name="theme-color" content="#0f0f0f">
       }
       .fine { margin: 0; }
       @media (min-width: 800px) {
-        .logo { width: 360px; }
-        .hero-frame img { max-height: 520px; object-fit: cover; object-position: center; }
-        .hero-copy > .btn { width: min(420px, 100%); margin-inline: auto; }
+        .hero-copy > .btn { width: min(280px, 100%); }
         .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         .cards, .includes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .mini-dessert { grid-column: 1 / -1; }
@@ -397,32 +465,74 @@ ${robots}    <meta name="theme-color" content="#0f0f0f">
   </head>
   <body>
     <a class="skip" href="#order">Skip to order</a>
-    <header class="site-header" id="top">
-      <div class="wrap">
-        <a class="logo-link" href="#top">
-          <img class="logo" src="images/logo.png" width="880" height="466" alt="Paradise Chixn logo">
-        </a>
-      </div>
-    </header>
     <main>
-      <section class="hero" aria-labelledby="page-title">
-        <div class="wrap hero-copy">
-          <p class="eyebrow">Albuquerque</p>
-          <h1 id="page-title">Paradise Catering ABQ</h1>
-          <p class="sub">from the kitchen of Paradise Chixn</p>
+      <section class="hero" id="top" aria-labelledby="page-title">
+        <div class="hero-stage" aria-hidden="true">
+          <div class="hero-sky"></div>
+          <svg class="skyline" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMax slice">
+            <g class="ridge" fill="#1a2748">
+              <path d="M0 250 L70 236 L140 228 L220 210 L310 188 L400 160 L490 128 L560 96 L640 72 L720 88 L810 118 L900 146 L990 168 L1080 186 L1200 198 L1200 360 L0 360 Z"/>
+            </g>
+            <g class="city" fill="#24365c">
+              <rect x="40" y="250" width="36" height="70"/>
+              <rect x="84" y="228" width="28" height="92"/>
+              <rect x="120" y="242" width="48" height="78"/>
+              <rect x="180" y="210" width="22" height="110"/>
+              <rect x="210" y="232" width="40" height="88"/>
+              <rect x="270" y="200" width="18" height="120"/>
+              <rect x="296" y="236" width="52" height="84"/>
+              <rect x="360" y="218" width="26" height="102"/>
+              <rect x="396" y="246" width="44" height="74"/>
+              <rect x="460" y="224" width="20" height="96"/>
+              <rect x="490" y="238" width="38" height="82"/>
+              <rect x="548" y="206" width="16" height="114"/>
+              <rect x="574" y="230" width="46" height="90"/>
+              <rect x="640" y="248" width="34" height="72"/>
+              <rect x="690" y="220" width="24" height="100"/>
+              <rect x="724" y="240" width="50" height="80"/>
+              <rect x="790" y="214" width="18" height="106"/>
+              <rect x="818" y="236" width="42" height="84"/>
+              <rect x="876" y="226" width="28" height="94"/>
+              <rect x="916" y="244" width="46" height="76"/>
+              <rect x="978" y="218" width="20" height="102"/>
+              <rect x="1008" y="234" width="36" height="86"/>
+              <rect x="1060" y="246" width="48" height="74"/>
+              <rect x="1120" y="228" width="22" height="92"/>
+              <rect x="40" y="262" width="8" height="6" fill="#c9a14a"/>
+              <rect x="188" y="228" width="6" height="5" fill="#f3d98b"/>
+              <rect x="278" y="220" width="6" height="5" fill="#c9a14a"/>
+              <rect x="556" y="224" width="6" height="5" fill="#f3d98b"/>
+              <rect x="698" y="240" width="6" height="5" fill="#c9a14a"/>
+              <rect x="986" y="236" width="6" height="5" fill="#f3d98b"/>
+            </g>
+          </svg>
+          <div class="ember-still">
+            <i style="left:18%;bottom:28%"></i>
+            <i style="left:32%;bottom:46%"></i>
+            <i style="left:47%;bottom:22%"></i>
+            <i style="left:63%;bottom:40%"></i>
+            <i style="left:74%;bottom:18%"></i>
+            <i style="left:86%;bottom:34%"></i>
+          </div>
+          <canvas id="embers"></canvas>
         </div>
-        <div class="hero-frame">
-          <picture>
-            <source type="image/webp" srcset="images/hero-800.webp 800w, images/hero.webp 1600w" sizes="100vw">
-            <img src="images/hero.jpg" srcset="images/hero-800.jpg 800w, images/hero.jpg 1600w" sizes="100vw" width="1600" height="900" alt="${escapeHtml(HERO_ALT)}" fetchpriority="high" decoding="async">
-          </picture>
-          <div class="slash" aria-hidden="true"></div>
+        <div class="hero-ui">
+          <div>
+            <a class="wordmark" href="#top">
+              <span class="wordmark-name">Golden Ember</span>
+              <span class="wordmark-label">Catering · Albuquerque</span>
+            </a>
+            ${orderNotice()}
+          </div>
+          <div class="hero-copy">
+            <h1 id="page-title">Smoked &amp; fire-grilled. Plated for the people you love.</h1>
+            <p class="sub">Plates, bowls, and catering for pickup in Albuquerque.</p>
+            <a class="btn" href="#order">Order Now</a>
+          </div>
         </div>
-        <div class="wrap hero-copy">
-          ${orderNotice()}
-          <a class="btn" href="#order">Order Now</a>
-          <p class="phone-line">Call or text ${phone}</p>
-          ${phonePair(cfg, cfg.SMS_GENERAL)}
+      </section>
+      <section id="pickup">
+        <div class="wrap">
           <ul class="tiles">
             <li class="tile">
               <p class="k">Pickup date</p>
@@ -588,7 +698,7 @@ ${robots}    <meta name="theme-color" content="#0f0f0f">
             </li>
             <li>
               <p class="spread-name">Truck Favorites</p>
-              <p class="tag">Chixn is what we do.</p>
+              <p class="tag">The truck menu, scaled for a crowd.</p>
             </li>
           </ul>
           <h3 class="group">Service styles</h3>
@@ -611,7 +721,7 @@ ${robots}    <meta name="theme-color" content="#0f0f0f">
             </li>
             <li>
               <p class="style-name">The truck at your event</p>
-              <p class="style-note">Paradise Chixn serves fresh off the fire.</p>
+              <p class="style-note">Served fresh off the fire.</p>
             </li>
           </ul>
           <h3 class="group">Events</h3>
@@ -636,6 +746,7 @@ ${robots}    <meta name="theme-color" content="#0f0f0f">
         <p class="fine">© Paradise Catering ABQ</p>
       </div>
     </footer>
+    <script src="hero.js" defer></script>
   </body>
 </html>
 `;
@@ -665,19 +776,16 @@ export function renderVercel(cfg) {
 }
 
 const COPIES = [
-  ["assets/images/logo.png", "public/images/logo.png"],
-  ["assets/images/hero.jpg", "public/images/hero.jpg"],
-  ["assets/images/hero.webp", "public/images/hero.webp"],
-  ["assets/images/hero-800.jpg", "public/images/hero-800.jpg"],
-  ["assets/images/hero-800.webp", "public/images/hero-800.webp"],
   ["assets/images/salmon.jpg", "public/images/salmon.jpg"],
   ["assets/images/salmon.webp", "public/images/salmon.webp"],
   ["assets/images/chicken.jpg", "public/images/chicken.jpg"],
   ["assets/images/chicken.webp", "public/images/chicken.webp"],
   ["assets/images/favicon.png", "public/favicon.png"],
   ["assets/images/apple-touch-icon.png", "public/apple-touch-icon.png"],
-  ["assets/fonts/anton-latin.woff2", "public/fonts/anton-latin.woff2"],
+  ["assets/fonts/cormorant-garamond-latin.woff2", "public/fonts/cormorant-garamond-latin.woff2"],
   ["assets/fonts/OFL.txt", "public/fonts/OFL.txt"],
+  ["assets/favicon.svg", "public/favicon.svg"],
+  ["assets/hero.js", "public/hero.js"],
 ];
 
 export async function build(cfg = valuesFrom(fileConfig)) {

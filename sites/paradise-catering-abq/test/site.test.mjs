@@ -68,12 +68,12 @@ function assertDefaultPage(html) {
   assert.match(html, /lang="en"/);
   assert.match(html, /name="viewport"/);
   assert.match(html, /name="description"/);
-  assert.match(html, /property="og:image" content="images\/hero\.jpg"/);
+  assert.match(html, /property="og:image" content="images\/salmon\.jpg"/);
   assert.match(html, /noindex, nofollow/);
   assert.doesNotMatch(html, /rel="canonical"/i);
   assert.doesNotMatch(html, /paradisecateringabq\.com/i);
   assert.doesNotMatch(html, /mailto:/i);
-  assert.doesNotMatch(html, /<script/i);
+  assert.match(html, /<script src="hero\.js" defer><\/script>/);
   assert.doesNotMatch(html, /Price coming soon/);
   assert.doesNotMatch(html, /smaller portion/i);
   assert.doesNotMatch(html, /paypal/i);
@@ -89,7 +89,13 @@ function assertDefaultPage(html) {
   assert.match(html, /\$15/);
   assert.match(html, /Add a dessert cup for \$4/);
 
-  assert.match(html, /from the kitchen of Paradise Chixn/);
+  assert.match(html, /Golden Ember/);
+  assert.match(html, /Catering · Albuquerque/);
+  assert.match(html, /Smoked &amp; fire-grilled\. Plated for the people you love\./);
+  assert.doesNotMatch(html, /chixn/i);
+  assert.match(html, /id="embers"/);
+  assert.match(html, /class="skyline"/);
+  assert.match(html, /src="hero\.js" defer/);
   assert.match(html, /Paradise Catering ABQ — chef-driven catering in Albuquerque/);
   assert.match(html, /Bayou Stuffed Chicken/);
   assert.match(html, /alligator, andouille, cream cheese &amp; jalapeños, served over garlic mashed potatoes/);
@@ -118,20 +124,17 @@ function assertDefaultPage(html) {
   const plates = section(html, "plates");
   assert.ok(plates.includes(MINI), "plates mini dessert");
   assert.match(plates, /Choose 1 side/);
-  const chickenAt = html.indexOf("images/chicken.jpg");
-  const chickenName = html.indexOf("Bayou Stuffed Chicken");
-  const salmonAt = html.indexOf("images/salmon.jpg");
-  const salmonName = html.indexOf("Jerk Honey Butter Glazed Salmon");
+  const chickenAt = plates.indexOf("images/chicken.jpg");
+  const chickenName = plates.indexOf("Bayou Stuffed Chicken");
+  const salmonAt = plates.indexOf("images/salmon.jpg");
+  const salmonName = plates.indexOf("Jerk Honey Butter Glazed Salmon");
   assert.ok(chickenAt !== -1 && chickenAt < chickenName);
   assert.ok(salmonAt !== -1 && salmonAt < salmonName);
   assert.ok(chickenName < salmonAt);
 
-  assert.match(html, /src="images\/hero\.jpg" srcset="images\/hero-800\.jpg 800w, images\/hero\.jpg 1600w" sizes="100vw" width="1600" height="900"/);
-  assert.match(html, /fetchpriority="high"/);
+  assert.doesNotMatch(html, /images\/hero\.jpg/);
   assert.match(html, /src="images\/chicken\.jpg" width="1100" height="1150" alt="[^"]+" loading="lazy"/);
   assert.match(html, /src="images\/salmon\.jpg" width="1200" height="900" alt="[^"]+" loading="lazy"/);
-  const heroTag = html.match(/<img src="images\/hero\.jpg"[^>]*>/)[0];
-  assert.doesNotMatch(heroTag, /loading="lazy"/);
 
   assert.match(html, /href="https:\/\/www\.facebook\.com\/profile\.php\?id=61597364224626"/);
   assert.match(html, /Albuquerque, NM/);

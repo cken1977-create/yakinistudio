@@ -49,4 +49,4 @@ Add the domain in the host project's domain settings when you are ready. This fo
 
 ## Photos and type
 
-Food photos are the two real plates in `assets/originals/`. The build ships resized copies only. Do not add a bowl photo. Headings use Anton, shipped in `assets/fonts/` under the SIL Open Font License (`assets/fonts/OFL.txt`). Body text uses the reader's system fonts.
+Food photos are the two real plates in `assets/originals/`. The build ships resized copies only. Do not add a bowl photo. Headings use Cormorant Garamond, shipped in `assets/fonts/` under the SIL Open Font License (`assets/fonts/OFL.txt`). Body text uses the reader's serif fonts.
