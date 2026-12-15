@@ -38,6 +38,20 @@ export const ORDER_BY = null;
  */
 export const PLATE_PRICE = "$25";
 
+/**
+ * The one hero photograph. To swap it, put the new file in assets/images/
+ * and change the paths below, then run node build.mjs.
+ * srcset is optional. Leave it "" to use src alone.
+ */
+export const HERO_IMAGE = {
+  src: "images/salmon-full.jpg",
+  srcset: "images/salmon.jpg 1200w, images/salmon-full.jpg 1600w",
+  webpSrcset: "images/salmon.webp 1200w, images/salmon-full.webp 1600w",
+  width: 1600,
+  height: 1200,
+  alt: "Glazed salmon with shrimp and yellow rice on a white plate",
+};
+
 /** Price for both bowls. One size. */
 export const BOWL_PRICE = "$15";
 

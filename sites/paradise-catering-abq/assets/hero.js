@@ -2,7 +2,7 @@
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var phone = window.matchMedia("(max-width: 700px)").matches;
   var canvas = document.getElementById("embers");
-  var stage = document.querySelector(".hero-stage");
+  var stage = document.querySelector(".layer-back");
 
   function showSections() {
     var sections = document.querySelectorAll("main > section:not(.hero), .bar");
@@ -165,10 +165,10 @@
   var uScroll = gl.getUniformLocation(program, "uScroll");
   var uMouse = gl.getUniformLocation(program, "uMouse");
   var uSize = gl.getUniformLocation(program, "uSize");
-  var far = document.querySelector(".far");
-  var mid = document.querySelector(".mid");
-  var city = document.querySelector(".city");
-  var haze = document.querySelector(".haze");
+  var back = document.querySelector(".layer-back");
+  var plate = document.querySelector(".plate-stage");
+  var front = document.querySelector(".layer-front");
+  var tilt = phone ? 0 : 1;
   var mouseX = 0;
   var mouseY = 0;
   var smoothX = 0;
@@ -207,11 +207,14 @@
     gl.uniform2f(uMouse, smoothX, smoothY);
     gl.uniform1f(uSize, (phone ? 1.05 : 1.45) * Math.min(window.devicePixelRatio || 1, dprCap));
     gl.drawArrays(gl.POINTS, 0, count);
-    var sink = scroll * (phone ? 36 : 70);
-    place(far, -smoothX * 16, smoothY * 6 + sink * 0.28);
-    place(mid, -smoothX * 30, smoothY * 12 + sink * 0.55);
-    place(city, -smoothX * 52, smoothY * 18 + sink * 0.12);
-    place(haze, -smoothX * 22, smoothY * 8 + sink * 0.4);
+    var sink = scroll * (phone ? 18 : 36);
+    place(back, -smoothX * 10, smoothY * 6 + sink * 0.35);
+    if (plate) {
+      var rx = (-smoothY * 5 * tilt).toFixed(2);
+      var ry = (smoothX * 7 * tilt).toFixed(2);
+      plate.style.transform = "translate3d(" + (smoothX * 8).toFixed(2) + "px," + (-sink * 0.55).toFixed(2) + "px,0) rotateX(" + rx + "deg) rotateY(" + ry + "deg)";
+    }
+    place(front, smoothX * 8, -sink * 1.15);
     if (!reduce) requestAnimationFrame(frame);
   }
 

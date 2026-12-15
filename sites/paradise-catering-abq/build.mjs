@@ -29,6 +29,7 @@ export function valuesFrom(mod) {
     SMS_BOWLS: mod.SMS_BOWLS,
     SMS_ADDONS: mod.SMS_ADDONS,
     SMS_BOOKING: mod.SMS_BOOKING,
+    HERO_IMAGE: mod.HERO_IMAGE,
   };
 }
 
@@ -141,11 +142,11 @@ export function renderPage(cfg) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Paradise Catering ABQ</title>
     <meta name="description" content="${escapeHtml(DESCRIPTION)}">
-${robots}    <meta name="theme-color" content="#04060C">
+${robots}    <meta name="theme-color" content="#0F0F0F">
     <meta property="og:title" content="Paradise Catering ABQ">
     <meta property="og:description" content="${escapeHtml(DESCRIPTION)}">
     <meta property="og:type" content="website">
-    <meta property="og:image" content="images/salmon.jpg">
+    <meta property="og:image" content="${escapeHtml(cfg.HERO_IMAGE.src)}">
     <meta property="og:image:alt" content="${escapeHtml(SALMON_ALT)}">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -174,14 +175,14 @@ ${robots}    <meta name="theme-color" content="#04060C">
         src: url("fonts/jetbrains-mono-latin.woff2") format("woff2");
       }
       :root {
-        --charcoal: #04060c;
-        --panel: #0b1222;
-        --ink: #04060c;
-        --cream: #f6f1e6;
-        --orange: #c9a14a;
-        --gold: #c9a14a;
-        --gold-bright: #f3d98b;
-        --line: #1c2744;
+        --charcoal: #0f0f0f;
+        --panel: #171717;
+        --ink: #0f0f0f;
+        --cream: #fbebd9;
+        --orange: #d4541f;
+        --gold: #e3a948;
+        --gold-bright: #fbebd9;
+        --line: #2c2c2c;
         --display: "Cormorant Garamond", Georgia, serif;
         --body: "Inter", "Segoe UI", sans-serif;
         --mono: "JetBrains Mono", ui-monospace, monospace;
@@ -220,38 +221,78 @@ ${robots}    <meta name="theme-color" content="#04060C">
       .wrap { width: min(1080px, calc(100% - 32px)); margin-inline: auto; }
       .hero {
         position: relative;
+        display: grid;
+        grid-template-columns: 1fr;
         min-height: 100vh;
         min-height: 100dvh;
-        background: #04060c;
+        background: var(--charcoal);
+        overflow: hidden;
+        perspective: 1400px;
       }
-      .hero-stage { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-      .hero-sky {
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(180deg, #04060c 0%, #060b24 58%, #0a1430 100%);
+      .layer-back {
+        position: relative;
+        grid-column: 1;
+        grid-row: 2;
+        z-index: 0;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+        pointer-events: none;
       }
-      .skyline { position: absolute; left: -6%; right: -6%; bottom: 0; width: 112%; height: min(52vh, 480px); }
-      .far-svg { height: min(42vh, 380px); opacity: 0.95; }
-      .mid-svg { height: min(34vh, 300px); }
-      .city-svg { height: min(28vh, 240px); }
-      .far, .mid, .city, .haze { transform-origin: center bottom; will-change: transform; }
-      .haze {
-        position: absolute;
-        left: 0;
-        right: 0;
+      .plate-stage {
+        position: relative;
+        grid-column: 1;
+        grid-row: 1;
+        aspect-ratio: 4 / 3;
+        min-height: 0;
+        z-index: 1;
+        transform-style: preserve-3d;
+      }
+      .plate-glow, .plate-shadow { position: absolute; pointer-events: none; z-index: 0; }
+      .plate-glow {
+        left: 10%;
+        right: 10%;
+        top: 8%;
         bottom: 16%;
-        height: 22%;
-        background: linear-gradient(180deg, transparent, rgba(8, 16, 40, 0.55) 45%, transparent);
+        background: radial-gradient(ellipse at center, rgba(212, 84, 31, 0.62), rgba(227, 169, 72, 0.28) 48%, transparent 72%);
+        filter: blur(18px);
       }
-      .coal-glow {
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        height: 32%;
-        background: radial-gradient(ellipse at center bottom, rgba(214, 96, 36, 0.42), rgba(201, 161, 74, 0.14) 42%, transparent 72%);
+      .plate-shadow {
+        left: 16%;
+        right: 16%;
+        bottom: 5%;
+        height: 12%;
+        background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.7), transparent 70%);
+      }
+      .plate-photos { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
+      .shot { position: absolute; inset: 0; }
+      .shot img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        animation: ken 22s ease-in-out infinite alternate;
+      }
+      @keyframes ken { from { transform: scale(1); } to { transform: scale(1.07); } }
+      .layer-front {
+        position: relative;
+        grid-column: 1;
+        grid-row: 2;
+        z-index: 2;
+        background: transparent;
+        padding: 22px 16px 32px;
       }
       #embers { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      .wisp {
+        position: absolute;
+        width: 46%;
+        height: 22%;
+        background: radial-gradient(ellipse at center, rgba(251, 235, 217, 0.16), transparent 70%);
+        filter: blur(14px);
+        animation: wisp 18s ease-in-out infinite alternate;
+      }
+      .wisp-b { left: 40%; top: 30%; animation-duration: 24s; opacity: 0.7; }
+      @keyframes wisp { from { transform: translate3d(0, 8px, 0); } to { transform: translate3d(-18px, -22px, 0); } }
       .ember-still { position: absolute; inset: 0; }
       html.embers-live .ember-still { display: none; }
       .ember-still i {
@@ -259,21 +300,10 @@ ${robots}    <meta name="theme-color" content="#04060C">
         width: 5px;
         height: 5px;
         border-radius: 50%;
-        background: #f3d98b;
-        box-shadow: 0 0 10px #c9a14a;
+        background: #d4541f;
+        box-shadow: 0 0 10px #e3a948;
       }
-      .hero-ui {
-        position: relative;
-        z-index: 1;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        min-height: 100vh;
-        min-height: 100dvh;
-        width: min(1080px, calc(100% - 32px));
-        margin-inline: auto;
-        padding: 22px 0 36px;
-      }
+      .hero-ui { position: relative; z-index: 1; }
       .wordmark { color: inherit; text-decoration: none; display: inline-block; }
       .wordmark-name {
         display: block;
@@ -300,8 +330,8 @@ ${robots}    <meta name="theme-color" content="#04060C">
       }
       .hero h1 .line + .line { animation-delay: 0.16s; }
       .glow {
-        color: #f3d98b;
-        background-image: linear-gradient(100deg, #fff6d2, #f3d98b 45%, #c9a14a);
+        color: var(--gold);
+        background-image: linear-gradient(100deg, #fbebd9, #e3a948 55%, #d4541f);
         -webkit-background-clip: text;
         background-clip: text;
         -webkit-text-fill-color: transparent;
@@ -315,21 +345,21 @@ ${robots}    <meta name="theme-color" content="#04060C">
         font-weight: 500;
         font-size: clamp(2.45rem, 6.2vw, 5.15rem);
         line-height: 0.96;
-        color: #f7f1e4;
+        color: var(--cream);
         margin: 0 0 14px;
       }
-      .hero .sub { color: #f3d98b; font-size: 1.15rem; max-width: 28em; }
+      .hero .sub { color: var(--cream); font-size: 1.15rem; max-width: 28em; }
       .hero .btn {
         width: min(280px, 100%);
         margin-top: 8px;
-        background: #f3d98b;
-        color: #04060c;
-        border-color: #f3d98b;
+        background: var(--orange);
+        color: var(--ink);
+        border-color: var(--orange);
       }
       .hero .order-notice {
-        background: rgba(4, 6, 12, 0.78);
-        color: #f3d98b;
-        border: 1px solid #c9a14a;
+        background: rgba(15, 15, 15, 0.72);
+        color: var(--cream);
+        border: 1px solid var(--gold);
         text-align: left;
         margin: 22px 0 0;
       }
@@ -430,7 +460,7 @@ ${robots}    <meta name="theme-color" content="#04060C">
         height: 3px;
         width: 100%;
         margin: 12px 0 16px;
-        background: linear-gradient(90deg, #f3d98b, #c9a14a 40%, transparent 88%);
+        background: linear-gradient(90deg, #d4541f, #e3a948 42%, transparent 88%);
         transform-origin: left center;
       }
       html.motion .bar { transform: scaleX(0); }
@@ -448,16 +478,16 @@ ${robots}    <meta name="theme-color" content="#04060C">
       .cards { display: grid; gap: 18px; perspective: 900px; }
       .card {
         background: var(--panel);
-        border: 1px solid rgba(201, 161, 74, 0.28);
+        border: 1px solid #2c2c2c;
         min-width: 0;
-        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.38), 0 0 0 1px rgba(243, 217, 139, 0.08);
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.38), 0 0 0 1px rgba(227, 169, 72, 0.28);
         transition: transform 0.45s ease, box-shadow 0.45s ease;
       }
       .card picture { display: block; overflow: hidden; }
       .card img { width: 100%; background: #141414; transform: scale(1.03); transition: transform 0.6s ease; }
       .card:hover {
         transform: translateY(-8px) rotateX(3deg);
-        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45), 0 0 24px rgba(201, 161, 74, 0.18);
+        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5), 0 0 22px rgba(212, 84, 31, 0.22);
       }
       .card:hover img { transform: scale(1.08) translateY(-8px); }
       .card-body { padding: 16px; }
@@ -531,6 +561,13 @@ ${robots}    <meta name="theme-color" content="#04060C">
       }
       .fine { margin: 0; }
       @media (min-width: 800px) {
+        .hero { grid-template-columns: minmax(340px, 46%) 1fr; }
+        .layer-back { grid-column: 1; grid-row: 1; height: auto; min-height: 100vh; min-height: 100dvh; }
+        .plate-stage { order: 0; grid-column: 2; grid-row: 1; aspect-ratio: auto; min-height: 100vh; min-height: 100dvh; }
+        .plate-photos { inset: 8% 6% 11%; }
+        .plate-glow { left: 8%; right: 8%; top: 6%; bottom: 14%; }
+        .layer-front { grid-column: 1; grid-row: 1; min-height: 100vh; min-height: 100dvh; display: flex; align-items: stretch; }
+        .hero-ui { display: flex; flex-direction: column; justify-content: space-between; width: 100%; padding: 28px 28px 40px; }
         .hero-copy > .btn { width: min(280px, 100%); }
         .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         .cards, .includes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -544,6 +581,8 @@ ${robots}    <meta name="theme-color" content="#04060C">
       @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior: auto; }
         .hero h1 .line,
+        .shot img,
+        .wisp,
         main > section:not(.hero),
         .bar,
         .card,
@@ -560,75 +599,41 @@ ${robots}    <meta name="theme-color" content="#04060C">
     <a class="skip" href="#order">Skip to order</a>
     <main>
       <section class="hero" id="top" aria-labelledby="page-title">
-        <div class="hero-stage" aria-hidden="true">
-          <div class="hero-sky"></div>
-          <svg class="skyline far-svg" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMax slice">
-            <g class="far">
-              <path fill="#24365f" d="M0 250 L70 236 L140 228 L220 210 L310 188 L400 160 L490 128 L560 96 L640 72 L720 88 L810 118 L900 146 L990 168 L1080 186 L1200 198 L1200 360 L0 360 Z"/>
-              <path fill="none" stroke="#e7c56a" stroke-width="3" opacity="0.7" d="M0 250 L70 236 L140 228 L220 210 L310 188 L400 160 L490 128 L560 96 L640 72 L720 88 L810 118 L900 146 L990 168 L1080 186 L1200 198"/>
-            </g>
-            <g class="mid">
-              <path fill="#15233f" d="M0 290 L90 276 L180 268 L280 250 L380 236 L480 248 L580 220 L680 232 L780 210 L880 228 L980 240 L1080 226 L1200 244 L1200 360 L0 360 Z"/>
-            </g>
-          </svg>
-          <div class="haze"></div>
-          <svg class="skyline city-svg" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMax slice">
-            <g class="city" fill="#2a3d68">
-              <rect x="40" y="250" width="36" height="70"/>
-              <rect x="84" y="228" width="28" height="92"/>
-              <rect x="120" y="242" width="48" height="78"/>
-              <rect x="180" y="210" width="22" height="110"/>
-              <rect x="210" y="232" width="40" height="88"/>
-              <rect x="270" y="200" width="18" height="120"/>
-              <rect x="296" y="236" width="52" height="84"/>
-              <rect x="360" y="218" width="26" height="102"/>
-              <rect x="396" y="246" width="44" height="74"/>
-              <rect x="460" y="224" width="20" height="96"/>
-              <rect x="490" y="238" width="38" height="82"/>
-              <rect x="548" y="206" width="16" height="114"/>
-              <rect x="574" y="230" width="46" height="90"/>
-              <rect x="640" y="248" width="34" height="72"/>
-              <rect x="690" y="220" width="24" height="100"/>
-              <rect x="724" y="240" width="50" height="80"/>
-              <rect x="790" y="214" width="18" height="106"/>
-              <rect x="818" y="236" width="42" height="84"/>
-              <rect x="876" y="226" width="28" height="94"/>
-              <rect x="916" y="244" width="46" height="76"/>
-              <rect x="978" y="218" width="20" height="102"/>
-              <rect x="1008" y="234" width="36" height="86"/>
-              <rect x="1060" y="246" width="48" height="74"/>
-              <rect x="1120" y="228" width="22" height="92"/>
-              <rect x="40" y="262" width="8" height="6" fill="#c9a14a"/>
-              <rect x="188" y="228" width="6" height="5" fill="#f3d98b"/>
-              <rect x="278" y="220" width="6" height="5" fill="#c9a14a"/>
-              <rect x="556" y="224" width="6" height="5" fill="#f3d98b"/>
-              <rect x="698" y="240" width="6" height="5" fill="#c9a14a"/>
-              <rect x="986" y="236" width="6" height="5" fill="#f3d98b"/>
-            </g>
-          </svg>
+        <div class="layer-back" aria-hidden="true">
+          <div class="wisp"></div>
+          <div class="wisp wisp-b"></div>
           <div class="ember-still">
-            <i style="left:18%;bottom:28%"></i>
-            <i style="left:32%;bottom:46%"></i>
-            <i style="left:47%;bottom:22%"></i>
-            <i style="left:63%;bottom:40%"></i>
-            <i style="left:74%;bottom:18%"></i>
-            <i style="left:86%;bottom:34%"></i>
+            <i style="left:18%;bottom:22%"></i>
+            <i style="left:36%;bottom:48%"></i>
+            <i style="left:58%;bottom:30%"></i>
+            <i style="left:74%;bottom:16%"></i>
           </div>
-          <div class="coal-glow"></div>
           <canvas id="embers"></canvas>
         </div>
-        <div class="hero-ui">
-          <div>
-            <a class="wordmark" href="#top">
-              <span class="wordmark-name">Paradise Catering</span>
-              <span class="wordmark-label">ABQ · Smoked &amp; Fire-Grilled</span>
-            </a>
-            ${orderNotice()}
+        <div class="plate-stage">
+          <div class="plate-glow" aria-hidden="true"></div>
+          <div class="plate-shadow" aria-hidden="true"></div>
+          <div class="plate-photos">
+            <picture class="shot">
+              ${cfg.HERO_IMAGE.webpSrcset ? `<source type="image/webp" srcset="${escapeHtml(cfg.HERO_IMAGE.webpSrcset)}" sizes="(max-width: 899px) 100vw, 58vw">` : ""}
+              <img src="${escapeHtml(cfg.HERO_IMAGE.src)}"${cfg.HERO_IMAGE.srcset ? ` srcset="${escapeHtml(cfg.HERO_IMAGE.srcset)}" sizes="(max-width: 899px) 100vw, 58vw"` : ""} width="${cfg.HERO_IMAGE.width}" height="${cfg.HERO_IMAGE.height}" alt="${escapeHtml(cfg.HERO_IMAGE.alt)}" fetchpriority="high" decoding="async">
+            </picture>
           </div>
-          <div class="hero-copy">
-            <h1 id="page-title"><span class="line">Smoked &amp; <span class="glow">fire-grilled.</span></span><span class="line">Plated for the people you <span class="glow">love.</span></span></h1>
-            <p class="sub">Plates, bowls, and catering for pickup in Albuquerque.</p>
-            <a class="btn" href="#order">Order Now</a>
+        </div>
+        <div class="layer-front">
+          <div class="hero-ui">
+            <div>
+              <a class="wordmark" href="#top">
+                <span class="wordmark-name">Paradise Catering</span>
+                <span class="wordmark-label">ABQ · Smoked &amp; Fire-Grilled</span>
+              </a>
+              ${orderNotice()}
+            </div>
+            <div class="hero-copy">
+              <h1 id="page-title"><span class="line">Smoked &amp; <span class="glow">fire-grilled.</span></span><span class="line">Plated for the people you <span class="glow">love.</span></span></h1>
+              <p class="sub">Plates, bowls, and catering for pickup in Albuquerque.</p>
+              <a class="btn" href="#order">Order Now</a>
+            </div>
           </div>
         </div>
       </section>
@@ -879,6 +884,8 @@ export function renderVercel(cfg) {
 const COPIES = [
   ["assets/images/salmon.jpg", "public/images/salmon.jpg"],
   ["assets/images/salmon.webp", "public/images/salmon.webp"],
+  ["assets/images/salmon-full.jpg", "public/images/salmon-full.jpg"],
+  ["assets/images/salmon-full.webp", "public/images/salmon-full.webp"],
   ["assets/images/chicken.jpg", "public/images/chicken.jpg"],
   ["assets/images/chicken.webp", "public/images/chicken.webp"],
   ["assets/images/favicon.png", "public/favicon.png"],

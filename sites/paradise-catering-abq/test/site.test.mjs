@@ -68,7 +68,7 @@ function assertDefaultPage(html) {
   assert.match(html, /lang="en"/);
   assert.match(html, /name="viewport"/);
   assert.match(html, /name="description"/);
-  assert.match(html, /property="og:image" content="images\/salmon\.jpg"/);
+  assert.match(html, /property="og:image" content="images\/salmon-full\.jpg"/);
   assert.match(html, /noindex, nofollow/);
   assert.doesNotMatch(html, /rel="canonical"/i);
   assert.doesNotMatch(html, /paradisecateringabq\.com/i);
@@ -99,7 +99,9 @@ function assertDefaultPage(html) {
   assert.match(html, /font-family: "Cormorant Garamond"/);
   assert.doesNotMatch(html, /chixn/i);
   assert.match(html, /id="embers"/);
-  assert.match(html, /class="skyline /);
+  assert.match(html, /class="plate-stage"/);
+  assert.match(html, /images\/salmon-full\.jpg/);
+  assert.doesNotMatch(html, /skyline/);
   assert.match(html, /src="hero\.js" defer/);
   assert.match(html, /Paradise Catering ABQ — chef-driven catering in Albuquerque/);
   assert.match(html, /Bayou Stuffed Chicken/);
