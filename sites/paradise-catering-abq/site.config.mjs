@@ -49,12 +49,12 @@ export const HERO_IMAGE = {
   srcset: "",
   webpSrcset: "images/salmon-full.webp 1600w",
   width: 1600,
-  height: 830,
+  height: 1200,
   alt: "Glazed salmon with shrimp and yellow rice on a white plate",
-  crossfadeSrc: "images/chicken.jpg",
-  crossfadeWebp: "images/chicken.webp",
-  crossfadeWidth: 1100,
-  crossfadeHeight: 1150,
+  crossfadeSrc: "images/chicken-hero.jpg",
+  crossfadeWebp: "images/chicken-hero.webp",
+  crossfadeWidth: 1400,
+  crossfadeHeight: 1463,
   crossfadeAlt: "Stuffed chicken breast with orange sauce and green onions on mashed potatoes",
 };
 

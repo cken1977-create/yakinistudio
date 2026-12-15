@@ -94,6 +94,8 @@ function assertDefaultPage(html) {
   assert.match(html, /Smoked &amp; <span class="accent">fire-grilled\.<\/span>/);
   assert.match(html, /Plated for the people you love\./);
   assert.doesNotMatch(html, /-webkit-text-fill-color:\s*transparent/);
+  assert.doesNotMatch(html, /line-in/);
+  assert.match(html, /scale\(1\.06\)/);
   assert.match(html, /color: #fbebd9/);
   assert.match(html, /class="shot shot-b"/);
   assert.doesNotMatch(html, /Golden Ember/);

@@ -263,29 +263,38 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
       }
       .plate-photos {
         position: absolute;
-        inset: 4% 3% 8%;
+        inset: 5% 4% 7%;
         z-index: 1;
         overflow: hidden;
-        -webkit-mask-image: radial-gradient(ellipse at 50% 58%, #000 46%, transparent 78%);
-        mask-image: radial-gradient(ellipse at 50% 58%, #000 46%, transparent 78%);
       }
-      .shot { position: absolute; inset: 0; }
+      .shot {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+      }
       .shot-b { opacity: 0; animation: plate-cross 16s ease-in-out infinite; }
       .shot img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        object-position: center 62%;
-        animation: ken 22s ease-in-out infinite alternate;
+        width: auto;
+        height: auto;
+        max-width: min(100%, 760px);
+        max-height: 100%;
+        object-fit: contain;
+        object-position: center;
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 84%, transparent 100%), radial-gradient(ellipse at 50% 58%, #000 62%, transparent 90%);
+        mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 84%, transparent 100%), radial-gradient(ellipse at 50% 58%, #000 62%, transparent 90%);
+        -webkit-mask-composite: source-in;
+        mask-composite: intersect;
+        animation: ken 26s ease-in-out infinite alternate;
       }
       .plate-vignette {
         position: absolute;
         inset: 0;
         z-index: 2;
         pointer-events: none;
-        background: radial-gradient(ellipse at 50% 58%, transparent 42%, rgba(15, 15, 15, 0.28) 64%, rgba(15, 15, 15, 0.82) 84%, #0f0f0f 100%);
+        background: radial-gradient(ellipse at 50% 58%, transparent 54%, rgba(15, 15, 15, 0.2) 78%, rgba(15, 15, 15, 0) 100%);
       }
-      @keyframes ken { from { transform: scale(1); } to { transform: scale(1.08); } }
+      @keyframes ken { from { transform: scale(1); } to { transform: scale(1.06); } }
       @keyframes plate-cross {
         0%, 38% { opacity: 0; }
         50%, 86% { opacity: 1; }
@@ -339,23 +348,18 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
         letter-spacing: 0.16em;
         text-transform: uppercase;
       }
+      .hero h1, .hero h1 .line, .hero h1 .accent {
+        opacity: 1;
+        animation: none;
+      }
       .hero h1, .hero h1 .line {
         color: #fbebd9;
-        opacity: 1;
         -webkit-text-fill-color: #fbebd9;
       }
       .hero h1 .line { display: block; }
       .hero h1 .accent {
         color: #e3a948;
         -webkit-text-fill-color: #e3a948;
-      }
-      @media (prefers-reduced-motion: no-preference) {
-        .hero h1 .line { animation: line-in 0.7s ease both; }
-        .hero h1 .line + .line { animation-delay: 0.15s; }
-      }
-      @keyframes line-in {
-        from { opacity: 0; transform: translateY(12px); }
-        to { opacity: 1; transform: none; }
       }
       .hero-copy { text-align: left; max-width: min(100%, 680px); padding-bottom: 4vh; }
       .hero h1 {
@@ -910,6 +914,8 @@ const COPIES = [
   ["assets/images/salmon.webp", "public/images/salmon.webp"],
   ["assets/images/salmon-full.jpg", "public/images/salmon-full.jpg"],
   ["assets/images/salmon-full.webp", "public/images/salmon-full.webp"],
+  ["assets/images/chicken-hero.jpg", "public/images/chicken-hero.jpg"],
+  ["assets/images/chicken-hero.webp", "public/images/chicken-hero.webp"],
   ["assets/images/chicken.jpg", "public/images/chicken.jpg"],
   ["assets/images/chicken.webp", "public/images/chicken.webp"],
   ["assets/images/favicon.png", "public/favicon.png"],
