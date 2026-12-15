@@ -81,6 +81,13 @@ function orderAction(cfg, url, smsBody) {
 const DESCRIPTION =
   "Paradise Catering ABQ, from the kitchen of Paradise Chixn. Plates, bowls, and chef-driven catering in Albuquerque. Call or text (505) 750-9202.";
 
+const ORDER_NOTICE =
+  "Pickup only, no delivery · Pickup Friday, Saturday or Sunday · Order by Thursday 5:00 PM MST";
+
+function orderNotice() {
+  return `<p class="order-notice">${escapeHtml(ORDER_NOTICE)}</p>`;
+}
+
 const HERO_ALT = "Close-up of glazed salmon topped with shrimp over yellow rice";
 const SALMON_ALT = "Glazed salmon with shrimp and yellow rice on a white plate";
 const CHICKEN_ALT =
@@ -245,6 +252,17 @@ ${robots}    <meta name="theme-color" content="#0f0f0f">
       }
       .btn-line:hover { background: var(--orange); color: var(--ink); }
       .phone-line, .cta-line { margin: 16px 0 0; font-size: 1.125rem; }
+      .order-notice {
+        margin: 0 auto 14px;
+        max-width: 40rem;
+        padding: 14px 16px;
+        background: var(--orange);
+        color: var(--ink);
+        font-weight: 700;
+        font-size: 1.0625rem;
+        line-height: 1.35;
+        text-align: center;
+      }
       .pair {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -401,6 +419,7 @@ ${robots}    <meta name="theme-color" content="#0f0f0f">
           <div class="slash" aria-hidden="true"></div>
         </div>
         <div class="wrap hero-copy">
+          ${orderNotice()}
           <a class="btn" href="#order">Order Now</a>
           <p class="phone-line">Call or text ${phone}</p>
           ${phonePair(cfg, cfg.SMS_GENERAL)}
@@ -508,6 +527,7 @@ ${robots}    <meta name="theme-color" content="#0f0f0f">
         <div class="wrap">
           <h2>Order</h2>
           <div class="bar" aria-hidden="true"></div>
+          ${orderNotice()}
           <div class="order-grid">
             <div class="order-card" id="order-plates">
               <h3>Plates</h3>

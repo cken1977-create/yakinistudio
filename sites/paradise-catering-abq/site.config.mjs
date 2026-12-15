@@ -17,7 +17,7 @@ export const PHONE_E164 = "+15057509202";
  * Pickup date.
  * null or "" shows "Coming soon".
  */
-export const PICKUP_DATE = null;
+export const PICKUP_DATE = "Friday / Saturday / Sunday";
 
 /**
  * Pickup time and place.
@@ -34,10 +34,10 @@ export const ORDER_BY = null;
 /**
  * Price for both plates. There is one size.
  * null or "" shows "Price coming soon".
- * When a real price is decided, set a string such as "$28" and both plates show it.
- * Leave this empty until then. Do not guess.
+ * A quoted amount, such as "$25", is shown on both plates.
+ * null or "" shows "Price coming soon".
  */
-export const PLATE_PRICE = null;
+export const PLATE_PRICE = "$25";
 
 /** Price for both bowls. One size. */
 export const BOWL_PRICE = "$15";

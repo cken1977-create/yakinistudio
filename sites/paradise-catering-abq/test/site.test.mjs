@@ -74,13 +74,18 @@ function assertDefaultPage(html) {
   assert.doesNotMatch(html, /paradisecateringabq\.com/i);
   assert.doesNotMatch(html, /mailto:/i);
   assert.doesNotMatch(html, /<script/i);
-  assert.doesNotMatch(html, /\$25/);
+  assert.doesNotMatch(html, /Price coming soon/);
   assert.doesNotMatch(html, /smaller portion/i);
   assert.doesNotMatch(html, /paypal/i);
   assertNoVendors(html);
 
-  assert.equal(html.match(/Coming soon/g)?.length, 3);
-  assert.equal(html.match(/Price coming soon/g)?.length, 2);
+  assert.equal(html.match(/\$25/g)?.length, 2);
+  assert.equal(html.match(/Coming soon/g)?.length, 2);
+  assert.match(html, /Friday \/ Saturday \/ Sunday/);
+  assert.equal(
+    html.split("Pickup only, no delivery · Pickup Friday, Saturday or Sunday · Order by Thursday 5:00 PM MST").length - 1,
+    2,
+  );
   assert.match(html, /\$15/);
   assert.match(html, /Add a dessert cup for \$4/);
 
@@ -166,6 +171,10 @@ test("built page, indexing flag, and payment-link switches", async () => {
     assert.match(vercel, /noindex, nofollow/);
     assert.match(vercel, /"buildCommand": "node build\.mjs"/);
     assert.match(vercel, /"outputDirectory": "public"/);
+
+    const unpriced = renderPage({ ...snap, PLATE_PRICE: null });
+    assert.match(unpriced, /Price coming soon/);
+    assert.doesNotMatch(unpriced, /\$25/);
 
     const priced = renderPage({ ...snap, PLATE_PRICE: "$28" });
     assert.match(priced, /\$28/);
