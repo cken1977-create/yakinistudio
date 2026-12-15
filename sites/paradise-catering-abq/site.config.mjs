@@ -1,0 +1,79 @@
+/**
+ * Paradise Catering ABQ
+ * Edit this file, then run: node build.mjs
+ *
+ * Everything a person can change without touching the page layout lives here:
+ * phone, pickup details, prices, payment links, the Facebook page, search
+ * indexing, and the prefilled text messages.
+ */
+
+/** Shown on the page, exactly like this. */
+export const PHONE_DISPLAY = "(505) 750-9202";
+
+/** Used for call and text links. Country code required. */
+export const PHONE_E164 = "+15057509202";
+
+/**
+ * Pickup date.
+ * null or "" shows "Coming soon".
+ */
+export const PICKUP_DATE = null;
+
+/**
+ * Pickup time and place.
+ * null or "" shows "Coming soon".
+ */
+export const PICKUP_TIME_PLACE = null;
+
+/**
+ * Order-by deadline.
+ * null or "" shows "Coming soon".
+ */
+export const ORDER_BY = null;
+
+/**
+ * Price for both plates. There is one size.
+ * null or "" shows "Price coming soon".
+ * When a real price is decided, set a string such as "$28" and both plates show it.
+ * Leave this empty until then. Do not guess.
+ */
+export const PLATE_PRICE = null;
+
+/** Price for both bowls. One size. */
+export const BOWL_PRICE = "$15";
+
+/** Price for each add-on, including the dessert cup. */
+export const ADDON_PRICE = "$4";
+
+/**
+ * Payment links. Leave each one "" until a real link exists.
+ * An empty link makes that button open a text message to PHONE_E164.
+ * A filled link opens in a new tab.
+ * Each button is independent: filling one does not change the other two.
+ */
+export const PLATES_ORDER_URL = "";
+export const BOWLS_ORDER_URL = "";
+export const ADDONS_ORDER_URL = "";
+
+/** Paradise Chixn on Facebook. */
+export const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61597364224626";
+
+/**
+ * Search indexing.
+ * false: meta robots noindex,nofollow, robots.txt Disallow, and an
+ *        X-Robots-Tag response header. This is the preview / pre-launch state.
+ * true:  those three are removed. Set this at launch, run node build.mjs,
+ *        and commit site.config.mjs together with vercel.json (the build
+ *        rewrites the header in vercel.json from this flag).
+ */
+export const INDEXABLE = false;
+
+/**
+ * Prefilled text messages. The link uses ?&body= so the draft shows up
+ * on both iPhone and Android.
+ */
+export const SMS_GENERAL = "Hi, I'd like to preorder from Paradise Catering ABQ";
+export const SMS_PLATES = "Hi, I'd like to preorder plates from Paradise Catering ABQ";
+export const SMS_BOWLS = "Hi, I'd like to preorder a bowl from Paradise Catering ABQ";
+export const SMS_ADDONS = "Hi, I'd like to add extras from Paradise Catering ABQ";
+export const SMS_BOOKING = "Hi, I'd like to book catering with Paradise Catering ABQ";

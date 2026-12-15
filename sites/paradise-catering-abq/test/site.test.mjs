@@ -1,0 +1,226 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { readFile, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import * as cfg from "../site.config.mjs";
+import { renderPage, renderRobots, renderVercel, valuesFrom } from "../build.mjs";
+
+const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const configPath = join(root, "site.config.mjs");
+const indexPath = join(root, "public", "index.html");
+
+const BANNED = [
+  "vercel",
+  "supabase",
+  "stripe",
+  "gohighlevel",
+  "next",
+  "react",
+  "webpack",
+  "netlify",
+  "cloudflare",
+  "github",
+  "namecheap",
+  "tailwind",
+  "nodejs",
+];
+
+const BOWL_BASE =
+  "Served over your choice of: Garlic Mashed Potatoes or Turmeric Basil Rice (required)";
+const MINI =
+  "Mini dessert cup: Peach Cobbler Pudding or Lemon Pound Cake Pudding with Blueberries";
+
+function runBuild() {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ["build.mjs"], { cwd: root });
+    let err = "";
+    child.stderr.on("data", (d) => {
+      err += d;
+    });
+    child.on("exit", (code) => {
+      if (code === 0) resolve();
+      else reject(new Error(err || `build exited ${code}`));
+    });
+  });
+}
+
+function section(html, id) {
+  const match = html.match(new RegExp(`<section id="${id}">[\\s\\S]*?</section>`));
+  assert.ok(match, `missing section ${id}`);
+  return match[0];
+}
+
+function card(html, id) {
+  const match = html.match(new RegExp(`<div class="order-card" id="${id}">[\\s\\S]*?</div>`));
+  assert.ok(match, `missing card ${id}`);
+  return match[0];
+}
+
+function assertNoVendors(html) {
+  for (const word of BANNED) {
+    assert.doesNotMatch(html, new RegExp(`\\b${word}\\b`, "i"), word);
+  }
+}
+
+function assertDefaultPage(html) {
+  assert.match(html, /lang="en"/);
+  assert.match(html, /name="viewport"/);
+  assert.match(html, /name="description"/);
+  assert.match(html, /property="og:image" content="images\/hero\.jpg"/);
+  assert.match(html, /noindex, nofollow/);
+  assert.doesNotMatch(html, /rel="canonical"/i);
+  assert.doesNotMatch(html, /paradisecateringabq\.com/i);
+  assert.doesNotMatch(html, /mailto:/i);
+  assert.doesNotMatch(html, /<script/i);
+  assert.doesNotMatch(html, /\$25/);
+  assert.doesNotMatch(html, /smaller portion/i);
+  assert.doesNotMatch(html, /paypal/i);
+  assertNoVendors(html);
+
+  assert.equal(html.match(/Coming soon/g)?.length, 3);
+  assert.equal(html.match(/Price coming soon/g)?.length, 2);
+  assert.match(html, /\$15/);
+  assert.match(html, /Add a dessert cup for \$4/);
+
+  assert.match(html, /from the kitchen of Paradise Chixn/);
+  assert.match(html, /Paradise Catering ABQ — chef-driven catering in Albuquerque/);
+  assert.match(html, /Bayou Stuffed Chicken/);
+  assert.match(html, /alligator, andouille, cream cheese &amp; jalapeños, served over garlic mashed potatoes/);
+  assert.match(html, /Jerk Honey Butter Glazed Salmon/);
+  assert.match(html, /blackened shrimp, served over turmeric basil rice/);
+  assert.match(html, /Garlic toast/);
+  assert.match(html, /Mango pineapple slaw/);
+  assert.match(html, /Choose 1 side/);
+  assert.match(html, /Vegetable medley/);
+  assert.match(html, /Creole street corn/);
+  assert.ok(html.includes(MINI), MINI);
+  assert.match(html, /Green Chile Lemon Pepper Bowl/);
+  assert.match(html, /Jerk Chicken Bowl/);
+  assert.equal(html.split(BOWL_BASE).length - 1, 2);
+
+  const bowls = section(html, "bowls");
+  assert.equal(bowls.split(BOWL_BASE).length - 1, 2);
+  assert.match(bowls, /href="#addons">Add a dessert cup for \$4/);
+  assert.doesNotMatch(bowls, /garlic toast/i);
+  assert.doesNotMatch(bowls, /slaw/i);
+  assert.doesNotMatch(bowls, /drink/i);
+  assert.doesNotMatch(bowls, /mini dessert/i);
+  assert.doesNotMatch(bowls, /Choose 1 side/);
+  assert.doesNotMatch(bowls, /<img/i);
+
+  const plates = section(html, "plates");
+  assert.ok(plates.includes(MINI), "plates mini dessert");
+  assert.match(plates, /Choose 1 side/);
+  const chickenAt = html.indexOf("images/chicken.jpg");
+  const chickenName = html.indexOf("Bayou Stuffed Chicken");
+  const salmonAt = html.indexOf("images/salmon.jpg");
+  const salmonName = html.indexOf("Jerk Honey Butter Glazed Salmon");
+  assert.ok(chickenAt !== -1 && chickenAt < chickenName);
+  assert.ok(salmonAt !== -1 && salmonAt < salmonName);
+  assert.ok(chickenName < salmonAt);
+
+  assert.match(html, /src="images\/hero\.jpg" srcset="images\/hero-800\.jpg 800w, images\/hero\.jpg 1600w" sizes="100vw" width="1600" height="900"/);
+  assert.match(html, /fetchpriority="high"/);
+  assert.match(html, /src="images\/chicken\.jpg" width="1100" height="1150" alt="[^"]+" loading="lazy"/);
+  assert.match(html, /src="images\/salmon\.jpg" width="1200" height="900" alt="[^"]+" loading="lazy"/);
+  const heroTag = html.match(/<img src="images\/hero\.jpg"[^>]*>/)[0];
+  assert.doesNotMatch(heroTag, /loading="lazy"/);
+
+  assert.match(html, /href="https:\/\/www\.facebook\.com\/profile\.php\?id=61597364224626"/);
+  assert.match(html, /Albuquerque, NM/);
+  assert.match(html, /© Paradise Catering ABQ/);
+  assert.match(html, /\(505\) 750-9202/);
+  assert.match(html, /href="tel:\+15057509202"/);
+  assert.match(html, /Call or text \(505\) 750-9202 to book/);
+
+  for (const id of ["order-plates", "order-bowls", "order-addons"]) {
+    const block = card(html, id);
+    assert.match(block, /href="sms:\+15057509202\?&amp;body=/);
+    assert.match(block, /Text us your order and we&#39;ll confirm/);
+    assert.doesNotMatch(block, /Pay securely with PayPal/);
+    assert.doesNotMatch(block, /target="_blank"/);
+  }
+  assert.match(card(html, "order-plates"), />Order Now</);
+  assert.match(card(html, "order-bowls"), />Order a Bowl</);
+  assert.match(card(html, "order-addons"), />Add extras</);
+  const order = section(html, "order");
+  assert.match(order, /Or call or text \(505\) 750-9202/);
+  assert.match(order, /href="tel:\+15057509202"/);
+  assert.match(order, /href="sms:\+15057509202\?&amp;body=/);
+  assert.match(html, /<a class="btn" href="#order">Order Now<\/a>/);
+}
+
+test("built page, indexing flag, and payment-link switches", async () => {
+  const original = await readFile(configPath, "utf8");
+  const snap = valuesFrom(cfg);
+  try {
+    await runBuild();
+    const html = await readFile(indexPath, "utf8");
+    const robots = await readFile(join(root, "public", "robots.txt"), "utf8");
+    const vercel = await readFile(join(root, "vercel.json"), "utf8");
+    assertDefaultPage(html);
+    assert.match(robots, /Disallow:\s*\//);
+    assert.match(vercel, /X-Robots-Tag/);
+    assert.match(vercel, /noindex, nofollow/);
+    assert.match(vercel, /"buildCommand": "node build\.mjs"/);
+    assert.match(vercel, /"outputDirectory": "public"/);
+
+    const priced = renderPage({ ...snap, PLATE_PRICE: "$28" });
+    assert.match(priced, /\$28/);
+    assert.doesNotMatch(priced, /Price coming soon/);
+    assert.doesNotMatch(priced, /\$25/);
+
+    const open = renderPage({ ...snap, INDEXABLE: true });
+    assert.doesNotMatch(open, /noindex/);
+    assert.doesNotMatch(renderRobots({ INDEXABLE: true }), /Disallow/);
+    assert.doesNotMatch(JSON.stringify(renderVercel({ INDEXABLE: true })), /noindex/);
+    assert.match(renderRobots({ INDEXABLE: true }), /Allow:\s*\//);
+
+    const dated = renderPage({ ...snap, PICKUP_DATE: "Friday", PICKUP_TIME_PLACE: "", ORDER_BY: null });
+    assert.match(dated, /Friday/);
+    assert.equal(dated.match(/Coming soon/g)?.length, 2);
+
+    const cases = [
+      ["PLATES_ORDER_URL", "order-plates", "https://example.com/plates"],
+      ["BOWLS_ORDER_URL", "order-bowls", "https://example.com/bowls"],
+      ["ADDONS_ORDER_URL", "order-addons", "https://example.com/addons"],
+    ];
+    for (const [key, id, sample] of cases) {
+      const replaced = original.replace(
+        `export const ${key} = "";`,
+        `export const ${key} = "${sample}";`,
+      );
+      assert.notEqual(replaced, original, key);
+      await writeFile(configPath, replaced);
+      await runBuild();
+      const next = await readFile(indexPath, "utf8");
+      const block = card(next, id);
+      assert.match(block, new RegExp(`href="${sample.replace(/\//g, "\\/")}"`));
+      assert.match(block, /target="_blank"/);
+      assert.match(block, /rel="noopener noreferrer"/);
+      assert.match(block, /Pay securely with PayPal/);
+      assert.doesNotMatch(block, /Text us your order and we&#39;ll confirm/);
+      assert.equal(next.match(/Pay securely with PayPal/g)?.length, 1);
+      const others = cases.filter((row) => row[1] !== id);
+      for (const [, otherId] of others) {
+        const other = card(next, otherId);
+        assert.match(other, /href="sms:\+15057509202\?&amp;body=/);
+        assert.match(other, /Text us your order and we&#39;ll confirm/);
+      }
+      assert.match(section(next, "order"), /Or call or text \(505\) 750-9202/);
+    }
+  } finally {
+    await writeFile(configPath, original);
+    await runBuild();
+  }
+
+  const restored = await readFile(configPath, "utf8");
+  assert.equal(restored, original);
+  const html = await readFile(indexPath, "utf8");
+  assert.doesNotMatch(html, /example\.com/);
+  assert.match(card(html, "order-plates"), /href="sms:\+15057509202\?&amp;body=/);
+  assert.match(card(html, "order-bowls"), /href="sms:\+15057509202\?&amp;body=/);
+  assert.match(card(html, "order-addons"), /href="sms:\+15057509202\?&amp;body=/);
+});

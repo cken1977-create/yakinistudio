@@ -1,0 +1,52 @@
+# Paradise Catering ABQ
+
+One-page ordering and catering site. The page is plain HTML written by `node build.mjs` from `site.config.mjs`. There is no framework and no runtime package.
+
+## Edit pickup info, prices, and payment links
+
+Open `site.config.mjs`. That file is the only place those values live.
+
+- `PICKUP_DATE`, `PICKUP_TIME_PLACE`, `ORDER_BY` — leave `null` or `""` and the page says "Coming soon". Put the real text in quotes when you have it.
+- `PLATE_PRICE` — leave `null` and both plates say "Price coming soon". Plates have one size. When the price is decided, set a quoted amount and both plates show that amount.
+- `BOWL_PRICE` and `ADDON_PRICE` — shown on the bowls, the add-ons, and the "Add a dessert cup" note.
+- `PLATES_ORDER_URL`, `BOWLS_ORDER_URL`, `ADDONS_ORDER_URL` — leave `""` until a payment link exists. An empty link texts (505) 750-9202 with a short draft (the draft works on iPhone and Android). Paste a link into one field and only that button opens it, in a new tab, with the line "Pay securely with PayPal". The other buttons keep texting until their own links are set.
+- `SMS_GENERAL`, `SMS_PLATES`, `SMS_BOWLS`, `SMS_ADDONS`, `SMS_BOOKING` — the prefilled text messages.
+- `FACEBOOK_URL` and the phone constants are here too.
+
+After a change, rebuild:
+
+```
+node build.mjs
+```
+
+That writes `public/index.html`, `public/robots.txt`, and `vercel.json`.
+
+## Turn indexing on at launch
+
+`INDEXABLE` is `false`. The page sends three "please don't index this" signals: a meta robots tag, `robots.txt` with `Disallow: /`, and an `X-Robots-Tag` header.
+
+Set `INDEXABLE` to `true`, run `node build.mjs`, and commit both `site.config.mjs` and `vercel.json`. The header lives in `vercel.json`, which the build rewrites from the flag. Commit `vercel.json` before you deploy. The host reads that file from the project, not from the build output, so a build that only changes the header during deploy will not update the header until the next deploy.
+
+Check it locally:
+
+```
+node --test
+```
+
+## Preview
+
+Create the preview with this folder as its own project, not the repository root.
+
+- Root directory: `sites/paradise-catering-abq`
+- Build command: `node build.mjs`
+- Output directory: `public`
+
+Serve `public/` locally with any static file server after the build.
+
+## A custom domain later
+
+Add the domain in the host project's domain settings when you are ready. This folder does not hard-code a web address, and the page should not gain one until that domain is live.
+
+## Photos and type
+
+Food photos are the two real plates in `assets/originals/`. The build ships resized copies only. Do not add a bowl photo. Headings use Anton, shipped in `assets/fonts/` under the SIL Open Font License (`assets/fonts/OFL.txt`). Body text uses the reader's system fonts.
