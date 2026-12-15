@@ -34,10 +34,10 @@ export const ORDER_BY = null;
 /**
  * Price for both plates. There is one size.
  * null or "" shows "Price coming soon".
- * A quoted amount, such as "$25", is shown on both plates.
- * null or "" shows "Price coming soon".
+ * When a real price is decided, set a quoted amount and both plates show it.
+ * Leave this empty until then. Do not guess.
  */
-export const PLATE_PRICE = "$25";
+export const PLATE_PRICE = null;
 
 /** Price for both bowls. One size. */
 export const BOWL_PRICE = "$15";
