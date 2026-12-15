@@ -79,7 +79,7 @@ function orderAction(cfg, url, smsBody) {
 }
 
 const DESCRIPTION =
-  "Golden Ember catering in Albuquerque. Smoked and fire-grilled plates and bowls for pickup. Call or text (505) 750-9202.";
+  "Paradise Catering ABQ. Smoked and fire-grilled plates and bowls for pickup in Albuquerque. Call or text (505) 750-9202.";
 
 const ORDER_NOTICE =
   "Pickup only, no delivery · Pickup Friday, Saturday or Sunday · Order by Thursday 5:00 PM MST";
@@ -139,10 +139,10 @@ export function renderPage(cfg) {
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Golden Ember · Catering · Albuquerque</title>
+    <title>Paradise Catering ABQ</title>
     <meta name="description" content="${escapeHtml(DESCRIPTION)}">
 ${robots}    <meta name="theme-color" content="#04060C">
-    <meta property="og:title" content="Golden Ember · Catering · Albuquerque">
+    <meta property="og:title" content="Paradise Catering ABQ">
     <meta property="og:description" content="${escapeHtml(DESCRIPTION)}">
     <meta property="og:type" content="website">
     <meta property="og:image" content="images/salmon.jpg">
@@ -150,6 +150,7 @@ ${robots}    <meta name="theme-color" content="#04060C">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="preload" href="fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
     <style>
       @font-face {
         font-family: "Cormorant Garamond";
@@ -157,6 +158,20 @@ ${robots}    <meta name="theme-color" content="#04060C">
         font-weight: 500;
         font-display: swap;
         src: url("fonts/cormorant-garamond-latin.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "Inter";
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url("fonts/inter-latin.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "JetBrains Mono";
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url("fonts/jetbrains-mono-latin.woff2") format("woff2");
       }
       :root {
         --charcoal: #04060c;
@@ -167,8 +182,9 @@ ${robots}    <meta name="theme-color" content="#04060C">
         --gold: #c9a14a;
         --gold-bright: #f3d98b;
         --line: #1c2744;
-        --display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
-        --body: Georgia, "Iowan Old Style", Palatino, "Palatino Linotype", serif;
+        --display: "Cormorant Garamond", Georgia, serif;
+        --body: "Inter", "Segoe UI", sans-serif;
+        --mono: "JetBrains Mono", ui-monospace, monospace;
       }
       *, *::before, *::after { box-sizing: border-box; }
       html { scroll-behavior: smooth; }
@@ -208,14 +224,33 @@ ${robots}    <meta name="theme-color" content="#04060C">
         min-height: 100dvh;
         background: #04060c;
       }
-      .hero-stage { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+      .hero-stage { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
       .hero-sky {
         position: absolute;
         inset: 0;
         background: linear-gradient(180deg, #04060c 0%, #060b24 58%, #0a1430 100%);
       }
-      .skyline { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: min(48vh, 440px); }
-      .ridge, .city { transform-origin: center bottom; }
+      .skyline { position: absolute; left: -6%; right: -6%; bottom: 0; width: 112%; height: min(52vh, 480px); }
+      .far-svg { height: min(42vh, 380px); opacity: 0.95; }
+      .mid-svg { height: min(34vh, 300px); }
+      .city-svg { height: min(28vh, 240px); }
+      .far, .mid, .city, .haze { transform-origin: center bottom; will-change: transform; }
+      .haze {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 16%;
+        height: 22%;
+        background: linear-gradient(180deg, transparent, rgba(8, 16, 40, 0.55) 45%, transparent);
+      }
+      .coal-glow {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 32%;
+        background: radial-gradient(ellipse at center bottom, rgba(214, 96, 36, 0.42), rgba(201, 161, 74, 0.14) 42%, transparent 72%);
+      }
       #embers { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
       .ember-still { position: absolute; inset: 0; }
       html.embers-live .ember-still { display: none; }
@@ -252,10 +287,27 @@ ${robots}    <meta name="theme-color" content="#04060C">
         display: block;
         margin-top: 8px;
         color: var(--gold);
-        font-family: var(--body);
-        font-size: 0.78rem;
-        letter-spacing: 0.18em;
+        font-family: var(--mono);
+        font-size: 0.72rem;
+        letter-spacing: 0.16em;
         text-transform: uppercase;
+      }
+      .hero h1 .line {
+        display: block;
+        opacity: 0;
+        transform: translateY(16px);
+        animation: line-in 0.9s ease forwards;
+      }
+      .hero h1 .line + .line { animation-delay: 0.16s; }
+      .glow {
+        color: #f3d98b;
+        background-image: linear-gradient(100deg, #fff6d2, #f3d98b 45%, #c9a14a);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      @keyframes line-in {
+        to { opacity: 1; transform: none; }
       }
       .hero-copy { text-align: left; max-width: min(100%, 680px); padding-bottom: 4vh; }
       .hero h1 {
@@ -352,13 +404,19 @@ ${robots}    <meta name="theme-color" content="#04060C">
         min-width: 0;
       }
       .tile, .addon-list li, .order-card { border-top: 4px solid var(--orange); padding: 14px; text-align: left; }
-      .tile .k, .choice-title, .spread-name, .style-name {
+      .tile .k, .choice-title, .eyebrow {
         margin: 0 0 4px;
         color: var(--gold);
-        font-family: var(--display);
-        letter-spacing: 0.06em;
+        font-family: var(--mono);
+        letter-spacing: 0.08em;
         text-transform: uppercase;
-        font-size: 1.05rem;
+        font-size: 0.72rem;
+      }
+      .spread-name, .style-name {
+        margin: 0 0 4px;
+        color: var(--gold-bright);
+        font-family: var(--display);
+        font-size: 1.45rem;
       }
       .tile .v { margin: 0; font-size: 1.15rem; }
       section { padding: 34px 0; }
@@ -369,14 +427,39 @@ ${robots}    <meta name="theme-color" content="#04060C">
         text-wrap: balance;
       }
       .bar {
-        height: 6px;
+        height: 3px;
+        width: 100%;
         margin: 12px 0 16px;
-        background: linear-gradient(100deg, var(--orange) 0 88px, #2a2a2a 88px 100%);
+        background: linear-gradient(90deg, #f3d98b, #c9a14a 40%, transparent 88%);
+        transform-origin: left center;
+      }
+      html.motion .bar { transform: scaleX(0); }
+      html.motion .bar.shown { transform: scaleX(1); transition: transform 0.9s ease; }
+      html.motion main > section:not(.hero) {
+        opacity: 0;
+        transform: translateY(28px);
+      }
+      html.motion main > section:not(.hero).shown {
+        opacity: 1;
+        transform: none;
+        transition: opacity 0.7s ease, transform 0.7s ease;
       }
       .lede { margin: 0 0 16px; }
-      .cards { display: grid; gap: 18px; }
-      .card { background: var(--panel); border: 1px solid var(--line); min-width: 0; }
-      .card img { width: 100%; background: #141414; }
+      .cards { display: grid; gap: 18px; perspective: 900px; }
+      .card {
+        background: var(--panel);
+        border: 1px solid rgba(201, 161, 74, 0.28);
+        min-width: 0;
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.38), 0 0 0 1px rgba(243, 217, 139, 0.08);
+        transition: transform 0.45s ease, box-shadow 0.45s ease;
+      }
+      .card picture { display: block; overflow: hidden; }
+      .card img { width: 100%; background: #141414; transform: scale(1.03); transition: transform 0.6s ease; }
+      .card:hover {
+        transform: translateY(-8px) rotateX(3deg);
+        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45), 0 0 24px rgba(201, 161, 74, 0.18);
+      }
+      .card:hover img { transform: scale(1.08) translateY(-8px); }
       .card-body { padding: 16px; }
       h3 { margin: 0 0 8px; font-size: clamp(1.55rem, 6vw, 2rem); line-height: 1; }
       .price {
@@ -460,6 +543,16 @@ ${robots}    <meta name="theme-color" content="#04060C">
       }
       @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior: auto; }
+        .hero h1 .line,
+        main > section:not(.hero),
+        .bar,
+        .card,
+        .card img {
+          animation: none;
+          opacity: 1;
+          transform: none;
+          transition: none;
+        }
       }
     </style>
   </head>
@@ -469,11 +562,18 @@ ${robots}    <meta name="theme-color" content="#04060C">
       <section class="hero" id="top" aria-labelledby="page-title">
         <div class="hero-stage" aria-hidden="true">
           <div class="hero-sky"></div>
-          <svg class="skyline" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMax slice">
-            <g class="ridge" fill="#1a2748">
-              <path d="M0 250 L70 236 L140 228 L220 210 L310 188 L400 160 L490 128 L560 96 L640 72 L720 88 L810 118 L900 146 L990 168 L1080 186 L1200 198 L1200 360 L0 360 Z"/>
+          <svg class="skyline far-svg" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMax slice">
+            <g class="far">
+              <path fill="#24365f" d="M0 250 L70 236 L140 228 L220 210 L310 188 L400 160 L490 128 L560 96 L640 72 L720 88 L810 118 L900 146 L990 168 L1080 186 L1200 198 L1200 360 L0 360 Z"/>
+              <path fill="none" stroke="#e7c56a" stroke-width="3" opacity="0.7" d="M0 250 L70 236 L140 228 L220 210 L310 188 L400 160 L490 128 L560 96 L640 72 L720 88 L810 118 L900 146 L990 168 L1080 186 L1200 198"/>
             </g>
-            <g class="city" fill="#24365c">
+            <g class="mid">
+              <path fill="#15233f" d="M0 290 L90 276 L180 268 L280 250 L380 236 L480 248 L580 220 L680 232 L780 210 L880 228 L980 240 L1080 226 L1200 244 L1200 360 L0 360 Z"/>
+            </g>
+          </svg>
+          <div class="haze"></div>
+          <svg class="skyline city-svg" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMax slice">
+            <g class="city" fill="#2a3d68">
               <rect x="40" y="250" width="36" height="70"/>
               <rect x="84" y="228" width="28" height="92"/>
               <rect x="120" y="242" width="48" height="78"/>
@@ -514,18 +614,19 @@ ${robots}    <meta name="theme-color" content="#04060C">
             <i style="left:74%;bottom:18%"></i>
             <i style="left:86%;bottom:34%"></i>
           </div>
+          <div class="coal-glow"></div>
           <canvas id="embers"></canvas>
         </div>
         <div class="hero-ui">
           <div>
             <a class="wordmark" href="#top">
-              <span class="wordmark-name">Golden Ember</span>
-              <span class="wordmark-label">Catering · Albuquerque</span>
+              <span class="wordmark-name">Paradise Catering</span>
+              <span class="wordmark-label">ABQ · Smoked &amp; Fire-Grilled</span>
             </a>
             ${orderNotice()}
           </div>
           <div class="hero-copy">
-            <h1 id="page-title">Smoked &amp; fire-grilled. Plated for the people you love.</h1>
+            <h1 id="page-title"><span class="line">Smoked &amp; <span class="glow">fire-grilled.</span></span><span class="line">Plated for the people you <span class="glow">love.</span></span></h1>
             <p class="sub">Plates, bowls, and catering for pickup in Albuquerque.</p>
             <a class="btn" href="#order">Order Now</a>
           </div>
@@ -783,6 +884,8 @@ const COPIES = [
   ["assets/images/favicon.png", "public/favicon.png"],
   ["assets/images/apple-touch-icon.png", "public/apple-touch-icon.png"],
   ["assets/fonts/cormorant-garamond-latin.woff2", "public/fonts/cormorant-garamond-latin.woff2"],
+  ["assets/fonts/inter-latin.woff2", "public/fonts/inter-latin.woff2"],
+  ["assets/fonts/jetbrains-mono-latin.woff2", "public/fonts/jetbrains-mono-latin.woff2"],
   ["assets/fonts/OFL.txt", "public/fonts/OFL.txt"],
   ["assets/favicon.svg", "public/favicon.svg"],
   ["assets/hero.js", "public/hero.js"],

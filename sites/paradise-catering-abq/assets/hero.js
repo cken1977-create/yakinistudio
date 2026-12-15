@@ -1,58 +1,124 @@
 (function () {
-  var canvas = document.getElementById("embers");
-  var stage = document.querySelector(".hero-stage");
-  if (!canvas || !stage) return;
-
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var phone = window.matchMedia("(max-width: 700px)").matches;
-  var gl = canvas.getContext("webgl", {
-    alpha: true,
-    antialias: false,
-    premultipliedAlpha: false,
-  });
+  var canvas = document.getElementById("embers");
+  var stage = document.querySelector(".hero-stage");
+
+  function showSections() {
+    var sections = document.querySelectorAll("main > section:not(.hero), .bar");
+    if (reduce || !("IntersectionObserver" in window)) {
+      for (var i = 0; i < sections.length; i++) sections[i].classList.add("shown");
+      return;
+    }
+    var watch = new IntersectionObserver(function (entries) {
+      for (var i = 0; i < entries.length; i++) {
+        if (entries[i].isIntersecting) {
+          entries[i].target.classList.add("shown");
+          watch.unobserve(entries[i].target);
+        }
+      }
+    }, { threshold: 0.16 });
+    for (var j = 0; j < sections.length; j++) watch.observe(sections[j]);
+  }
+
+  function smoothScroll() {
+    if (reduce || phone) return;
+    var target = window.scrollY;
+    var current = window.scrollY;
+    var max = function () {
+      return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    };
+    var ticking = false;
+    function tick() {
+      current += (target - current) * 0.12;
+      if (Math.abs(target - current) < 0.4) {
+        current = target;
+        ticking = false;
+      }
+      window.scrollTo(0, current);
+      if (ticking) requestAnimationFrame(tick);
+    }
+    function go() {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(tick);
+      }
+    }
+    window.addEventListener("wheel", function (event) {
+      event.preventDefault();
+      target = Math.max(0, Math.min(max(), target + event.deltaY));
+      go();
+    }, { passive: false });
+    document.addEventListener("click", function (event) {
+      var link = event.target.closest && event.target.closest("a[href^='#']");
+      if (!link) return;
+      var id = link.getAttribute("href").slice(1);
+      var el = document.getElementById(id);
+      if (!el) return;
+      event.preventDefault();
+      target = Math.max(0, Math.min(max(), el.getBoundingClientRect().top + window.scrollY - 12));
+      go();
+    });
+  }
+
+  if (!reduce) document.documentElement.classList.add("motion");
+  showSections();
+  smoothScroll();
+
+  if (!canvas || !stage) return;
+  var gl = canvas.getContext("webgl", { alpha: true, antialias: false, premultipliedAlpha: false });
   if (!gl) {
     canvas.remove();
     return;
   }
 
-  var count = phone ? 64 : 150;
-  var dprCap = phone ? 1.25 : 1.75;
+  var count = phone ? 72 : 190;
+  var dprCap = phone ? 1.25 : 1.6;
   var vs = [
+    "precision mediump float;",
     "attribute float aX;",
     "attribute float aPhase;",
     "attribute float aHue;",
+    "attribute float aDepth;",
     "uniform float uTime;",
     "uniform float uScroll;",
     "uniform vec2 uMouse;",
     "uniform float uSize;",
     "varying float vHue;",
     "varying float vLife;",
+    "varying float vDepth;",
     "void main(){",
-    "float speed = 0.035 + aPhase * 0.05;",
-    "float life = fract(aPhase + uTime * speed + uScroll * 0.22);",
-    "float sway = sin(uTime * 0.35 + aPhase * 6.28318) * 0.018;",
-    "float x = aX + sway + uMouse.x * (0.02 + life * 0.04);",
-    "float y = life * 2.0 - 1.0 + uMouse.y * 0.03;",
+    "float speed = mix(0.016, 0.12, aDepth);",
+    "float life = fract(aPhase + uTime * speed + uScroll * mix(0.12, 0.9, aDepth));",
+    "float sway = sin(uTime * (0.45 + aDepth * 1.4) + aPhase * 6.28318) * mix(0.006, 0.034, aDepth);",
+    "float x = aX + sway + uMouse.x * mix(0.02, 0.09, aDepth);",
+    "float y = life * 2.0 - 1.0 - uScroll * mix(0.08, 0.7, aDepth) + uMouse.y * 0.05;",
+    "y = mod(y + 3.0, 2.0) - 1.0;",
     "gl_Position = vec4(x * 2.0 - 1.0, y, 0.0, 1.0);",
-    "gl_PointSize = (1.6 + aHue * 3.4 + life * 2.2) * uSize;",
-    "vHue = aHue;",
-    "vLife = life;",
+    "gl_PointSize = mix(1.1, 8.0, aDepth) * uSize * (0.55 + life * 0.7);",
+    "vHue = aHue; vLife = life; vDepth = aDepth;",
     "}",
   ].join("\n");
   var fs = [
     "precision mediump float;",
     "varying float vHue;",
     "varying float vLife;",
+    "varying float vDepth;",
+    "uniform float uTime;",
     "void main(){",
     "vec2 p = gl_PointCoord * 2.0 - 1.0;",
+    "float stretch = vHue > 0.82 ? 0.42 : 1.0;",
+    "p.y *= stretch;",
     "float d = dot(p, p);",
     "if (d > 1.0) discard;",
-    "float glow = smoothstep(1.0, 0.15, d);",
-    "vec3 gold = vec3(0.953, 0.851, 0.545);",
-    "vec3 ember = vec3(0.878, 0.42, 0.18);",
-    "vec3 color = mix(gold, ember, vHue);",
-    "float fade = smoothstep(0.0, 0.08, vLife) * smoothstep(1.0, 0.82, vLife);",
-    "gl_FragColor = vec4(color, glow * fade);",
+    "float halo = pow(smoothstep(1.0, 0.0, d), mix(1.55, 0.55, vDepth));",
+    "float core = smoothstep(0.35, 0.0, d);",
+    "float flick = 0.62 + 0.38 * sin(uTime * (3.5 + vDepth * 8.0) + vLife * 24.0);",
+    "vec3 gold = vec3(0.976, 0.89, 0.62);",
+    "vec3 ember = vec3(0.92, 0.38, 0.14);",
+    "vec3 color = mix(gold, ember, vHue) * flick;",
+    "float fade = smoothstep(0.0, 0.06, vLife) * smoothstep(1.0, 0.78, vLife);",
+    "gl_FragColor = vec4(color, (halo * 0.72 + core) * fade);",
     "}",
   ].join("\n");
 
@@ -63,8 +129,10 @@
     return sh;
   }
   var program = gl.createProgram();
-  gl.attachShader(program, shader(gl.VERTEX_SHADER, vs));
-  gl.attachShader(program, shader(gl.FRAGMENT_SHADER, fs));
+  var vert = shader(gl.VERTEX_SHADER, vs);
+  var frag = shader(gl.FRAGMENT_SHADER, fs);
+  gl.attachShader(program, vert);
+  gl.attachShader(program, frag);
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
     canvas.remove();
@@ -72,31 +140,35 @@
   }
   gl.useProgram(program);
 
-  var data = new Float32Array(count * 3);
+  var data = new Float32Array(count * 4);
   for (var i = 0; i < count; i++) {
-    data[i * 3] = Math.random();
-    data[i * 3 + 1] = Math.random();
-    data[i * 3 + 2] = Math.random() > 0.72 ? 1 : Math.random() * 0.35;
+    var depth = Math.pow(Math.random(), 0.72);
+    data[i * 4] = Math.random();
+    data[i * 4 + 1] = Math.random();
+    data[i * 4 + 2] = Math.random() > 0.86 ? 1 : Math.random() * 0.4;
+    data[i * 4 + 3] = depth;
   }
   var buffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-  var stride = 12;
   function bind(name, offset) {
     var loc = gl.getAttribLocation(program, name);
     gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, 1, gl.FLOAT, false, stride, offset);
+    gl.vertexAttribPointer(loc, 1, gl.FLOAT, false, 16, offset);
   }
   bind("aX", 0);
   bind("aPhase", 4);
   bind("aHue", 8);
+  bind("aDepth", 12);
 
   var uTime = gl.getUniformLocation(program, "uTime");
   var uScroll = gl.getUniformLocation(program, "uScroll");
   var uMouse = gl.getUniformLocation(program, "uMouse");
   var uSize = gl.getUniformLocation(program, "uSize");
-  var ridge = document.querySelector(".ridge");
+  var far = document.querySelector(".far");
+  var mid = document.querySelector(".mid");
   var city = document.querySelector(".city");
+  var haze = document.querySelector(".haze");
   var mouseX = 0;
   var mouseY = 0;
   var smoothX = 0;
@@ -116,11 +188,15 @@
     gl.viewport(0, 0, canvas.width, canvas.height);
   }
 
+  function place(el, x, y) {
+    if (el) el.style.transform = "translate3d(" + x.toFixed(2) + "px," + y.toFixed(2) + "px,0)";
+  }
+
   function frame(now) {
     if (!start) start = now;
-    var t = reduce ? 0 : (now - start) / 1000;
-    smoothX += (mouseX - smoothX) * 0.06;
-    smoothY += (mouseY - smoothY) * 0.06;
+    var t = reduce ? 1.2 : (now - start) / 1000;
+    smoothX += (mouseX - smoothX) * 0.08;
+    smoothY += (mouseY - smoothY) * 0.08;
     resize();
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
@@ -129,28 +205,24 @@
     gl.uniform1f(uTime, t);
     gl.uniform1f(uScroll, scroll);
     gl.uniform2f(uMouse, smoothX, smoothY);
-    gl.uniform1f(uSize, (phone ? 1 : 1.35) * Math.min(window.devicePixelRatio || 1, dprCap));
+    gl.uniform1f(uSize, (phone ? 1.05 : 1.45) * Math.min(window.devicePixelRatio || 1, dprCap));
     gl.drawArrays(gl.POINTS, 0, count);
-    if (ridge) {
-      ridge.style.transform = "translate3d(" + (-smoothX * 14) + "px," + (smoothY * 8 + scroll * 18) + "px,0)";
-    }
-    if (city) {
-      city.style.transform = "translate3d(" + (-smoothX * 26) + "px," + (smoothY * 12 + scroll * 8) + "px,0)";
-    }
+    var sink = scroll * (phone ? 36 : 70);
+    place(far, -smoothX * 16, smoothY * 6 + sink * 0.28);
+    place(mid, -smoothX * 30, smoothY * 12 + sink * 0.55);
+    place(city, -smoothX * 52, smoothY * 18 + sink * 0.12);
+    place(haze, -smoothX * 22, smoothY * 8 + sink * 0.4);
     if (!reduce) requestAnimationFrame(frame);
   }
 
   document.documentElement.classList.add("embers-live");
   if (!reduce) {
     window.addEventListener("pointermove", function (event) {
-      var w = window.innerWidth || 1;
-      var h = window.innerHeight || 1;
-      mouseX = (event.clientX / w) * 2 - 1;
-      mouseY = (event.clientY / h) * 2 - 1;
+      mouseX = (event.clientX / (window.innerWidth || 1)) * 2 - 1;
+      mouseY = (event.clientY / (window.innerHeight || 1)) * 2 - 1;
     }, { passive: true });
     window.addEventListener("scroll", function () {
-      var height = window.innerHeight || 1;
-      scroll = Math.min(window.scrollY / height, 1.4);
+      scroll = Math.min(window.scrollY / (window.innerHeight || 1), 1.6);
     }, { passive: true });
   }
   requestAnimationFrame(frame);

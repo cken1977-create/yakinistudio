@@ -89,12 +89,17 @@ function assertDefaultPage(html) {
   assert.match(html, /\$15/);
   assert.match(html, /Add a dessert cup for \$4/);
 
-  assert.match(html, /Golden Ember/);
-  assert.match(html, /Catering · Albuquerque/);
-  assert.match(html, /Smoked &amp; fire-grilled\. Plated for the people you love\./);
+  assert.match(html, /Paradise Catering/);
+  assert.match(html, /ABQ · Smoked &amp; Fire-Grilled/);
+  assert.match(html, /Smoked &amp; <span class="glow">fire-grilled\.<\/span>/);
+  assert.match(html, /Plated for the people you <span class="glow">love\.<\/span>/);
+  assert.doesNotMatch(html, /Golden Ember/);
+  assert.match(html, /font-family: "Inter"/);
+  assert.match(html, /font-family: "JetBrains Mono"/);
+  assert.match(html, /font-family: "Cormorant Garamond"/);
   assert.doesNotMatch(html, /chixn/i);
   assert.match(html, /id="embers"/);
-  assert.match(html, /class="skyline"/);
+  assert.match(html, /class="skyline /);
   assert.match(html, /src="hero\.js" defer/);
   assert.match(html, /Paradise Catering ABQ — chef-driven catering in Albuquerque/);
   assert.match(html, /Bayou Stuffed Chicken/);
