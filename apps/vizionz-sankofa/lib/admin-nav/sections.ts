@@ -17,6 +17,10 @@ const EXEC_OP_LEAD: VsAccessRole[] = ['executive', 'operator', 'leadership_reado
 const ALL_ROLES: VsAccessRole[] = ['executive', 'operator', 'case_manager', 'leadership_readonly']
 
 export const ADMIN_SECTIONS: AdminSection[] = [
+  // First, so it is the first thing staff see. /admin/assistant uses
+  // requireOperatorOrEmployee(), the same check as the admin layout, so
+  // every signed-in staff role can use it.
+  { href: '/admin/assistant', label: 'Ask Kupenda', roles: 'all' },
   { href: '/admin', label: 'Home', roles: 'all' },
   { href: '/admin/my-day', label: 'My Day', roles: ALL_ROLES },
   { href: '/admin/contacts', label: 'Contacts', roles: ALL_ROLES },
