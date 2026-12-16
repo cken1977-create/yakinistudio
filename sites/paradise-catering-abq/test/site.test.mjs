@@ -209,13 +209,14 @@ function assertDefaultPage(html) {
     assert.doesNotMatch(block, /Pay securely with PayPal/);
     assert.doesNotMatch(block, /target="_blank"/);
   }
-  // Each menu item now has its own order button (per-item PayPal checkout, Dec 15 2026).
-  assert.match(card(html, "order-plates"), />Order Bayou Stuffed Chicken</);
-  assert.match(card(html, "order-plates"), />Order Jerk Honey Butter Glazed Salmon</);
-  assert.match(card(html, "order-bowls"), />Order Green Chile Lemon Pepper Bowl</);
-  assert.match(card(html, "order-bowls"), />Order Jerk Chicken Bowl</);
+  // Each menu item has its own button. Per-item payment links were dropped Dec 15 2026 for an
+  // on-site cart: every item button now adds that item to the cart (text link without JavaScript).
+  assert.match(card(html, "order-plates"), />Add Bayou Stuffed Chicken to cart</);
+  assert.match(card(html, "order-plates"), />Add Jerk Honey Butter Glazed Salmon to cart</);
+  assert.match(card(html, "order-bowls"), />Add Green Chile Lemon Pepper Bowl to cart</);
+  assert.match(card(html, "order-bowls"), />Add Jerk Chicken Bowl to cart</);
   for (const label of ["Blueberry Lemonade", "Strawberry Lemonade", "Mango Lemonade", "Sweet Tea", "Dessert Cup"]) {
-    assert.ok(card(html, "order-addons").includes(">Order " + label + "<"), label);
+    assert.ok(card(html, "order-addons").includes(">Add " + label + " to cart<"), label);
   }
   assert.equal((html.match(/<div class="checkout">/g) || []).length, 18);
   assert.doesNotMatch(html, /mailto:/);
@@ -227,7 +228,7 @@ function assertDefaultPage(html) {
   assert.match(html, /<a class="btn" href="#order">Order Now<\/a>/);
 }
 
-test("built page, indexing flag, and payment-link switches", async () => {
+test("built page, indexing flag, and cart checkout", async () => {
   const original = await readFile(configPath, "utf8");
   const snap = valuesFrom(cfg);
   try {
@@ -261,34 +262,20 @@ test("built page, indexing flag, and payment-link switches", async () => {
     assert.match(dated, /Friday/);
     assert.equal(dated.match(/Coming soon/g)?.length, 2);
 
-    const cases = [
-      ["CHICKEN_PLATE_ORDER_URL", "https://example.com/chicken"],
-      ["SALMON_PLATE_ORDER_URL", "https://example.com/salmon"],
-      ["GREEN_CHILE_BOWL_ORDER_URL", "https://example.com/green-chile"],
-      ["JERK_BOWL_ORDER_URL", "https://example.com/jerk-bowl"],
-      ["BLUEBERRY_LEMONADE_ORDER_URL", "https://example.com/blueberry"],
-      ["STRAWBERRY_LEMONADE_ORDER_URL", "https://example.com/strawberry"],
-      ["MANGO_LEMONADE_ORDER_URL", "https://example.com/mango"],
-      ["SWEET_TEA_ORDER_URL", "https://example.com/sweet-tea"],
-      ["DESSERT_CUP_ORDER_URL", "https://example.com/dessert"],
-    ];
-    for (const [key, sample] of cases) {
-      const replaced = original.replace(
-        `export const ${key} = "";`,
-        `export const ${key} = "${sample}";`,
-      );
-      assert.notEqual(replaced, original, key);
-      await writeFile(configPath, replaced);
-      await runBuild();
-      const next = await readFile(indexPath, "utf8");
-      const esc = sample.replace(/\//g, "\\/");
-      const links = next.match(new RegExp(`<a class="btn btn-buy" href="${esc}" target="_blank" rel="noopener noreferrer" aria-label="Order [^"]+ with PayPal">Order with PayPal</a>`, "g")) || [];
-      assert.equal(links.length, 2, key);
-      assert.equal(next.match(/Order with PayPal/g)?.length, 2, key);
-      assert.equal(next.match(/class="checkout-alt">or text <a href="sms:\+15057509202/g)?.length, 2, key);
-      assert.equal(next.match(/href="sms:\+15057509202\?&amp;body=/g)?.length >= 16, true, key);
-      assert.match(section(next, "order"), /Or call or text \(505\) 750-9202/);
-    }
+    // The payment-link approach is gone: no per-item payment link settings, no outbound checkout links.
+    for (const key of Object.keys(cfg)) assert.doesNotMatch(key, /ORDER_URL$/, key);
+    assert.doesNotMatch(html, /Order with PayPal/);
+    assert.doesNotMatch(html, /class="btn btn-buy"[^>]*target="_blank"/);
+    assert.equal((html.match(/data-add="/g) || []).length, 18);
+    assert.match(html, /<script src="cart\.js" defer><\/script>/);
+    assert.match(html, /id="cart-drawer"/);
+    assert.match(html, /id="cart-fab"/);
+    const cart = await readFile(join(root, "public", "cart.js"), "utf8");
+    assert.match(cart, /\/api\/checkout\/create-order/);
+    assert.match(cart, /\/api\/checkout\/capture-order/);
+    assert.match(cart, /enable-funding=card/);
+    assert.match(cart, /sms:\+15057509202/);
+    assert.doesNotMatch(cart, /chixn|golden ember/i);
 
     const emailed = original.replace(`export const CONTACT_EMAIL = "";`, `export const CONTACT_EMAIL = "orders@example.com";`);
     assert.notEqual(emailed, original);

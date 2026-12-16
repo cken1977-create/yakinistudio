@@ -3,7 +3,7 @@
  * Edit this file, then run: node build.mjs
  *
  * Everything a person can change without touching the page layout lives here:
- * phone, pickup details, prices, payment links, the Facebook page, search
+ * phone, pickup details, prices, the Facebook page, search
  * indexing, and the prefilled text messages.
  */
 
@@ -64,29 +64,10 @@ export const BOWL_PRICE = "$15";
 export const ADDON_PRICE = "$4";
 
 /**
- * Payment links. Leave each one "" until a real link exists.
- * An empty link makes that button open a text message to PHONE_E164.
- * A filled link opens in a new tab.
- * Each button is independent: filling one does not change the other two.
+ * Checkout is an on-site cart. Prices above are used both on the page and by
+ * the server when it prices an order (see lib/pricing.mjs). Payment keys live
+ * only in the host's environment settings, never in this file.
  */
-export const PLATES_ORDER_URL = "";
-export const BOWLS_ORDER_URL = "";
-export const ADDONS_ORDER_URL = "";
-
-/**
- * PayPal checkout link for each menu item. Leave "" until the link exists.
- * An empty link makes that item's button open a text message to PHONE_E164.
- * A filled link opens PayPal checkout in a new tab, with a text option under it.
- */
-export const CHICKEN_PLATE_ORDER_URL = "";
-export const SALMON_PLATE_ORDER_URL = "";
-export const GREEN_CHILE_BOWL_ORDER_URL = "";
-export const JERK_BOWL_ORDER_URL = "";
-export const BLUEBERRY_LEMONADE_ORDER_URL = "";
-export const STRAWBERRY_LEMONADE_ORDER_URL = "";
-export const MANGO_LEMONADE_ORDER_URL = "";
-export const SWEET_TEA_ORDER_URL = "";
-export const DESSERT_CUP_ORDER_URL = "";
 
 /**
  * Customer contact email.

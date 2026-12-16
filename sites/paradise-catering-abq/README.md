@@ -2,14 +2,18 @@
 
 One-page ordering and catering site. The page is plain HTML written by `node build.mjs` from `site.config.mjs`. There is no framework and no runtime package.
 
-## Edit pickup info, prices, and payment links
+## Edit pickup info and prices
 
 Open `site.config.mjs`. That file is the only place those values live.
 
 - `PICKUP_DATE`, `PICKUP_TIME_PLACE`, `ORDER_BY` — leave `null` or `""` and the page says "Coming soon". Put the real text in quotes when you have it.
 - `PLATE_PRICE` — leave `null` and both plates say "Price coming soon". Plates have one size. When the price is decided, set a quoted amount and both plates show that amount.
 - `BOWL_PRICE` and `ADDON_PRICE` — shown on the bowls, the add-ons, and the "Add a dessert cup" note.
-- `PLATES_ORDER_URL`, `BOWLS_ORDER_URL`, `ADDONS_ORDER_URL` — leave `""` until a payment link exists. An empty link texts (505) 750-9202 with a short draft (the draft works on iPhone and Android). Paste a link into one field and only that button opens it, in a new tab, with the line "Pay securely with PayPal". The other buttons keep texting until their own links are set.
+- Checkout is an on-site cart. Each menu item has an "Add … to cart" button. The customer picks the plate drink, side and mini dessert, or the bowl base, then the pickup day (Friday, Saturday or Sunday), name and phone (email optional), and pays with the payment buttons in the cart.
+- The server routes in `api/checkout/` (`config`, `create-order`, `capture-order`) price every order from `lib/pricing.mjs`, which reads `PLATE_PRICE`, `BOWL_PRICE` and `ADDON_PRICE` from this file. Prices sent by the browser are ignored.
+- Payment keys are read from the host environment: `PAYPAL_YAKINI_CLIENT_ID` and `PAYPAL_YAKINI_SECRET`. Set `PAYPAL_ENV=sandbox` to use the sandbox; otherwise live is used.
+- Online checkout is closed from Thursday 5:00 PM Albuquerque time through Sunday, and opens again Monday. If checkout cannot load, the cart shows the text option to (505) 750-9202.
+- Without JavaScript, each item button opens a text message to (505) 750-9202.
 - `SMS_GENERAL`, `SMS_PLATES`, `SMS_BOWLS`, `SMS_ADDONS`, `SMS_BOOKING` — the prefilled text messages.
 - `FACEBOOK_URL` and the phone constants are here too.
 
