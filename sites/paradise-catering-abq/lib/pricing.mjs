@@ -156,7 +156,7 @@ export function priceCart(input, cfg = siteConfig) {
   return { lines, subtotalCents, totalCents: subtotalCents, currency: "USD" };
 }
 
-/** Customer details: name and phone required, email optional. Pickup day required. */
+/** Customer details: name, phone and email required (the order confirmation goes by email). Pickup day required. */
 export function validateCustomer(input) {
   const c = input?.customer && typeof input.customer === "object" ? input.customer : {};
   const name = cleanText(c.name, 80);
@@ -166,7 +166,8 @@ export function validateCustomer(input) {
   if (name.length < 2) throw new OrderError("Please enter your name.");
   const digits = phone.replace(/\D/g, "");
   if (digits.length < 10 || digits.length > 15) throw new OrderError("Please enter a phone number we can reach you at.");
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new OrderError("That email address does not look right.");
+  if (!email) throw new OrderError("Please enter your email so we can send your order confirmation.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new OrderError("That email address does not look right.");
   const day = PICKUP_DAYS.find((d) => d.id === pickupDay);
   if (!day) throw new OrderError("Please choose a pickup day: Friday, Saturday or Sunday.");
   return { name, phone, email, pickupDay: day.id, pickupLabel: day.label };

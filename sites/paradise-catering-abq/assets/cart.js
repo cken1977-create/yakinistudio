@@ -244,7 +244,7 @@
       '<h3 class="cart-section-title">Your details</h3>' +
       '<div class="cart-field"><label for="cust-name">Name (required)</label><input id="cust-name" name="name" autocomplete="name" maxlength="80" value="' + esc(c.name) + '"></div>' +
       '<div class="cart-field"><label for="cust-phone">Phone (required)</label><input id="cust-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" value="' + esc(c.phone) + '"></div>' +
-      '<div class="cart-field"><label for="cust-email">Email (optional)</label><input id="cust-email" name="email" type="email" autocomplete="email" maxlength="120" value="' + esc(c.email) + '"></div>';
+      '<div class="cart-field"><label for="cust-email">Email (required, for your confirmation)</label><input id="cust-email" name="email" type="email" autocomplete="email" maxlength="120" value="' + esc(c.email) + '"></div>';
   }
 
   function formatDate(iso) {
@@ -309,7 +309,8 @@
     var digits = state.customer.phone.replace(/\D/g, "");
     if (digits.length < 10) return "Please enter a phone number we can reach you at.";
     var em = state.customer.email.trim();
-    if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return "That email address does not look right.";
+    if (!em) return "Please enter your email so we can send your order confirmation.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return "That email address does not look right.";
     return "";
   }
 

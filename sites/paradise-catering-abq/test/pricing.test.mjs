@@ -53,7 +53,7 @@ test("prices and totals sent by the browser are ignored", () => {
     amount: "0.01",
   });
   assert.equal(priced.totalCents, 2500);
-  const order = buildPaymentOrder(priced, validateCustomer({ customer: { name: "Test Buyer", phone: "505-555-0100" }, pickupDay: "saturday" }), orderingWindow(new Date("2026-12-15T20:00:00Z")));
+  const order = buildPaymentOrder(priced, validateCustomer({ customer: { name: "Test Buyer", phone: "505-555-0100", email: "buyer@example.com" }, pickupDay: "saturday" }), orderingWindow(new Date("2026-12-15T20:00:00Z")));
   assert.equal(order.purchase_units[0].amount.value, "25.00");
   assert.equal(order.purchase_units[0].items[0].unit_amount.value, "25.00");
   assert.match(order.purchase_units[0].description, /Pickup Saturday 2026-12-19 \| Test Buyer \| 505-555-0100/);
@@ -79,17 +79,18 @@ test("unknown items, bad quantities and empty carts are rejected", () => {
   }
 });
 
-test("customer name and phone and pickup day are required, email optional", () => {
-  const ok = validateCustomer({ customer: { name: " Ada  Lovelace ", phone: "(505) 555-0100" }, pickupDay: "Friday" });
+test("customer name, phone, email and pickup day are required (email carries the order confirmation)", () => {
+  const ok = validateCustomer({ customer: { name: " Ada  Lovelace ", phone: "(505) 555-0100", email: " ada@example.com " }, pickupDay: "Friday" });
   assert.equal(ok.name, "Ada Lovelace");
   assert.equal(ok.pickupLabel, "Friday");
-  assert.equal(ok.email, "");
+  assert.equal(ok.email, "ada@example.com");
+  throwsOrder(() => validateCustomer({ customer: { name: "Ada", phone: "5055550100" }, pickupDay: "friday" }), /email/);
   assert.equal(validateCustomer({ customer: { name: "Ada", phone: "5055550100", email: "ada@example.com" }, pickupDay: "sunday" }).email, "ada@example.com");
   throwsOrder(() => validateCustomer({ customer: { phone: "5055550100" }, pickupDay: "friday" }), /name/);
   throwsOrder(() => validateCustomer({ customer: { name: "Ada", phone: "555" }, pickupDay: "friday" }), /phone/);
   throwsOrder(() => validateCustomer({ customer: { name: "Ada", phone: "5055550100", email: "nope" }, pickupDay: "friday" }), /email/);
-  throwsOrder(() => validateCustomer({ customer: { name: "Ada", phone: "5055550100" }, pickupDay: "monday" }), /pickup day/);
-  throwsOrder(() => validateCustomer({ customer: { name: "Ada", phone: "5055550100" } }), /pickup day/);
+  throwsOrder(() => validateCustomer({ customer: { name: "Ada", phone: "5055550100", email: "ada@example.com" }, pickupDay: "monday" }), /pickup day/);
+  throwsOrder(() => validateCustomer({ customer: { name: "Ada", phone: "5055550100", email: "ada@example.com" } }), /pickup day/);
 });
 
 test("ordering closes Thursday 5:00 PM MST for that weekend and reopens Monday", () => {
@@ -115,7 +116,7 @@ test("sweet tea alone is priced at $2.00 by the server", () => {
   const priced = priceCart({ items: [{ id: "sweet-tea", qty: 1, price: 4 }] });
   assert.equal(priced.totalCents, 200);
   assert.equal(money(priced.totalCents), "2.00");
-  const order = buildPaymentOrder(priced, validateCustomer({ customer: { name: "Test Buyer", phone: "505-555-0100" }, pickupDay: "saturday" }), orderingWindow(new Date("2026-12-15T20:00:00Z")));
+  const order = buildPaymentOrder(priced, validateCustomer({ customer: { name: "Test Buyer", phone: "505-555-0100", email: "buyer@example.com" }, pickupDay: "saturday" }), orderingWindow(new Date("2026-12-15T20:00:00Z")));
   assert.equal(order.purchase_units[0].amount.value, "2.00");
   assert.equal(order.purchase_units[0].items[0].unit_amount.value, "2.00");
 });

@@ -1,5 +1,6 @@
 import { capturePaymentOrder, getPaymentOrder } from "../../lib/paypal.mjs";
 import { sendJson, readJson, sameOrigin } from "../../lib/http.mjs";
+import { notifyOrderPaid } from "../../lib/notify.mjs";
 
 const ORDER_ID = /^[A-Z0-9]{6,36}$/i;
 
@@ -26,6 +27,8 @@ export default async function handler(req, res) {
     if (!ORDER_ID.test(orderId)) return sendJson(res, 400, { error: "invalid_order", message: "Missing order." });
     const result = await capturePaymentOrder(orderId);
     if (result.ok && result.data?.status === "COMPLETED") {
+      // Emails never block or fail the capture response.
+      await notifyOrderPaid(result.data);
       return sendJson(res, 200, summary(result.data));
     }
     const issue = result.data?.details?.[0]?.issue;

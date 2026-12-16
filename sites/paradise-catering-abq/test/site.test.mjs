@@ -628,3 +628,11 @@ test("pickup time and place appear in the notices, pickup tiles, and cart", asyn
   assert.doesNotMatch(cart, /text you/i);
   assert.doesNotMatch(html, /Coming soon/);
 });
+
+test("checkout requires the customer's email so the order confirmation can be sent", async () => {
+  await runBuild();
+  const cart = await readFile(join(root, "public", "cart.js"), "utf8");
+  assert.ok(cart.includes("Email (required, for your confirmation)"));
+  assert.doesNotMatch(cart, /Email \(optional\)/);
+  assert.ok(cart.includes('if (!em) return "Please enter your email so we can send your order confirmation.";'));
+});
