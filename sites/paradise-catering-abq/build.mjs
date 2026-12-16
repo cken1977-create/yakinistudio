@@ -867,8 +867,8 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
           inset: auto;
           grid-area: 1 / 2 / 2 / 3;
           justify-self: end;
-          margin-right: clamp(24px, 4.5vw, 84px);
-          width: min(31vw, 480px);
+          margin-right: clamp(16px, 2vw, 36px);
+          width: min(29vw, 450px);
           height: min(84vh, 820px);
           z-index: 1;
         }
@@ -921,7 +921,7 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
         .hero-copy { max-width: min(66vw, 1040px); }
         .hero .order-notice { font-size: 0.7rem; margin-bottom: 22px; }
         .hero h1 {
-          font-size: clamp(3.4rem, 7.9vw, 9rem);
+          font-size: clamp(3.4rem, 7.8vw, 8.8rem);
           line-height: 0.86;
           margin-bottom: 22px;
         }
