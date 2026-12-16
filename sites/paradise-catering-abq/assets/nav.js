@@ -46,14 +46,16 @@
     }, 6000);
   }
 
-  var vid = document.querySelector(".hands-video video");
-  if (vid && !reduce && !("connection" in navigator && navigator.connection && navigator.connection.saveData)) {
-    vid.preload = "auto";
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (entries) {
-        if (entries[0].isIntersecting) { var p = vid.play(); if (p && p.catch) p.catch(function () {}); }
-        else vid.pause();
-      }, { threshold: 0.2 }).observe(vid);
-    }
+  var vids = document.querySelectorAll(".hands-video video");
+  if (vids.length && !reduce && !("connection" in navigator && navigator.connection && navigator.connection.saveData)) {
+    vids.forEach(function (vid) {
+      vid.muted = true;
+      if ("IntersectionObserver" in window) {
+        new IntersectionObserver(function (entries) {
+          if (entries[0].isIntersecting) { var p = vid.play(); if (p && p.catch) p.catch(function () {}); }
+          else vid.pause();
+        }, { threshold: 0.2 }).observe(vid);
+      }
+    });
   }
 })();

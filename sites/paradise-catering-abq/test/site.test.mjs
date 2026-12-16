@@ -531,3 +531,57 @@ test("dessert cup flavors are listed once, cleanly, and add-on cards are not squ
     for (const part of sel.split(",")) assert.match(part.trim(), /#plates\b/, "12-column card grid must be scoped to #plates: " + part.trim());
   }
 });
+
+test("Plated by hand section is gone, and no photo appears twice on the page", async () => {
+  await runBuild();
+  const html = await readFile(indexPath, "utf8");
+  assert.doesNotMatch(html, /Plated by hand/);
+  assert.doesNotMatch(html, /id="kitchen"/);
+  assert.doesNotMatch(html, /href="#kitchen"/);
+  assert.doesNotMatch(html, /hero\/(frame-a|frame-b)\.jpg/);
+
+  const hands = html.slice(html.indexOf('<section id="hands"'), html.indexOf("</section>", html.indexOf('<section id="hands"')));
+  for (const name of ["hands-oxtails-rice-plate", "hands-oxtail-pan", "hands-short-rib-grits", "hands-gumbo-rice", "hands-tomahawk-mac", "hands-glazed-wings-pan", "hands-fish-orzo", "hands-blackened-fish-dirty-rice", "hands-sausage-orange-sauce"]) {
+    assert.ok(hands.includes('src="hands/' + name + '.jpg"'), "hands shows " + name);
+    await readFile(join(root, "public", "hands", name + ".webp"));
+  }
+  for (const name of ["hands-video-e9066bc9", "hands-video-49a0bba6", "hands-video-85c443d5"]) {
+    assert.ok(hands.includes('src="hands/' + name + '.mp4"'), "hands shows " + name);
+    await readFile(join(root, "public", "hands", name + ".mp4"));
+    await readFile(join(root, "public", "hands", name + "-poster.jpg"));
+  }
+  assert.equal((hands.match(/<video/g) || []).length, 3);
+  assert.doesNotMatch(hands, /hero\/hero\.(mp4|webm)/, "the hero video is not repeated in the gallery");
+
+  // Every image the page shows (img src, and video posters) must be a different photo.
+  // Responsive sizes (-640, -800) and .webp versions of the same photo count as that one photo.
+  const body = html.slice(html.indexOf("<body"));
+  const refs = [...body.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1])
+    .concat([...body.matchAll(/<video[^>]*\sposter="([^"]+)"/g)].map((m) => m[1]));
+  const key = (src) => src.replace(/\.(webp|jpg|jpeg|png)$/i, "").replace(/-(640|800)$/, "");
+  const seen = new Map();
+  for (const src of refs) {
+    const k = key(src);
+    seen.set(k, (seen.get(k) || 0) + 1);
+  }
+  const repeated = [...seen].filter(([, n]) => n > 1).map(([k, n]) => k + " x" + n);
+  assert.deepEqual(repeated, [], "image sources repeated on the page");
+
+  // Same photo saved under different names: compare decoded pixels at a small size.
+  const { createHash } = await import("node:crypto");
+  const { execFileSync } = await import("node:child_process");
+  const byPixels = new Map();
+  for (const src of new Set(refs)) {
+    let file = join(root, "public", src);
+    let raw;
+    try {
+      raw = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-vf", "scale=32:32,format=gray", "-f", "rawvideo", "-"], { maxBuffer: 1 << 20 });
+    } catch {
+      continue; // ffmpeg not installed: the source check above still applies
+    }
+    const h = createHash("sha1").update(raw).digest("hex");
+    byPixels.set(h, [...(byPixels.get(h) || []), src]);
+  }
+  const samePhoto = [...byPixels.values()].filter((list) => list.length > 1);
+  assert.deepEqual(samePhoto, [], "same photo used under different names");
+});

@@ -1344,9 +1344,8 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
       @media (hover: hover) {
         .hands-tile:hover img, .hands-tile:hover video { transform: scale(1.08); filter: saturate(1.12) contrast(1.04); }
       }
-      .ht-a { grid-row: span 2; }
-      .ht-c { grid-column: span 2; grid-row: span 2; }
-      .ht-d { grid-row: span 2; }
+      .hn-1, .hn-3, .hn-7, .hn-11 { grid-row: span 2; }
+      .hn-10 { grid-column: span 2; }
       @supports (animation-timeline: view()) {
         @media (prefers-reduced-motion: no-preference) {
           .hands-tile { animation: hands-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
@@ -1357,9 +1356,8 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
       @keyframes hands-drift { from { transform: scale(1.12) translateY(-2%); } to { transform: scale(1.02) translateY(2%); } }
       @media (min-width: 900px) {
         .hands-grid { grid-template-columns: repeat(4, 1fr); grid-auto-rows: 230px; gap: 10px; padding: 0 10px; }
-        .ht-b { grid-column: span 2; }
-        .ht-e { grid-row: span 2; }
-        .ht-i { grid-column: span 2; }
+        .hn-6 { grid-column: span 2; }
+        .hn-10 { grid-column: span 2; }
       }
 
       /* catering top with background */
@@ -1527,58 +1525,73 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
           <p class="lede">Real food, cooked by Clarence. Weekend plates and bowls are on the menu below; some dishes shown here are from our catering events.</p>
         </div>
         <div class="hands-grid">
-          <figure class="hands-tile ht-a">
+          <figure class="hands-tile hn-1">
             <picture>
-              <source type="image/webp" srcset="hands/hands-bayou-stuffed-chicken.webp">
-              <img src="hands/hands-bayou-stuffed-chicken.jpg" alt="Bayou Stuffed Chicken plate with garlic toast on a white plate on dark wood" loading="lazy" decoding="async">
+              <source type="image/webp" srcset="hands/hands-oxtails-rice-plate.webp">
+              <img src="hands/hands-oxtails-rice-plate.jpg" alt="Braised oxtails over rice with smothered greens and macaroni and cheese on a white plate" loading="lazy" decoding="async">
             </picture>
           </figure>
-          <figure class="hands-tile ht-b">
+          <figure class="hands-tile hn-2">
             <picture>
-              <source type="image/webp" srcset="hands/hands-salmon-shrimp.webp">
-              <img src="hands/hands-salmon-shrimp.jpg" alt="Jerk Honey Butter Glazed Salmon with blackened shrimp over turmeric basil rice" loading="lazy" decoding="async">
+              <source type="image/webp" srcset="hands/hands-oxtail-pan.webp">
+              <img src="hands/hands-oxtail-pan.jpg" alt="Pan of slow-braised oxtails in a rich brown gravy" loading="lazy" decoding="async">
             </picture>
           </figure>
-          <figure class="hands-tile ht-c">
-            <picture>
-              <source type="image/webp" srcset="hands/hands-red-beans.webp">
-              <img src="hands/hands-red-beans.jpg" alt="Red beans and rice with a grilled sausage link, fried fish and fried shrimp in a white bowl on dark wood" loading="lazy" decoding="async">
-            </picture>
-          </figure>
-          <figure class="hands-tile hands-video ht-d">
-            <video muted loop playsinline preload="none" poster="hero/poster.jpg" width="720" height="1280" aria-label="Clarence's food video from the Paradise Catering ABQ kitchen" data-mp4="hero/hero.mp4" data-webm="hero/hero.webm">
-              <source src="hero/hero.webm" type="video/webm">
-              <source src="hero/hero.mp4" type="video/mp4">
+          <figure class="hands-tile hands-video hn-3">
+            <video muted loop playsinline preload="none" poster="hands/hands-video-e9066bc9-poster.jpg" width="540" height="960" aria-label="Clarence's video of salmon, wings and other dishes from the Paradise Catering ABQ kitchen">
+              <source src="hands/hands-video-e9066bc9.mp4" type="video/mp4">
             </video>
           </figure>
-          <figure class="hands-tile ht-e">
+          <figure class="hands-tile hn-4">
             <picture>
-              <source type="image/webp" srcset="hands/hands-sausage-rice.webp">
-              <img src="hands/hands-sausage-rice.jpg" alt="Grilled sausage over rice in a savory sauce, topped with green onion" loading="lazy" decoding="async">
+              <source type="image/webp" srcset="hands/hands-short-rib-grits.webp">
+              <img src="hands/hands-short-rib-grits.jpg" alt="Braised short rib over creamy grits with gravy" loading="lazy" decoding="async">
             </picture>
           </figure>
-          <figure class="hands-tile ht-f">
+          <figure class="hands-tile hn-5">
             <picture>
-              <source type="image/webp" srcset="hands/hands-video-salmon.webp">
-              <img src="hands/hands-video-salmon.jpg" alt="Close view of glazed salmon with blackened shrimp from the kitchen video" loading="lazy" decoding="async">
+              <source type="image/webp" srcset="hands/hands-gumbo-rice.webp">
+              <img src="hands/hands-gumbo-rice.jpg" alt="Bowl of gumbo with a scoop of white rice, shrimp and sausage" loading="lazy" decoding="async">
             </picture>
           </figure>
-          <figure class="hands-tile ht-g">
+          <figure class="hands-tile hn-6">
             <picture>
-              <source type="image/webp" srcset="hands/hands-greens-yams.webp">
-              <img src="hands/hands-greens-yams.jpg" alt="Smothered greens and yams on a white plate" loading="lazy" decoding="async">
+              <source type="image/webp" srcset="hands/hands-tomahawk-mac.webp">
+              <img src="hands/hands-tomahawk-mac.jpg" alt="Tomahawk steak with macaroni and cheese, mashed potatoes and green beans" loading="lazy" decoding="async">
             </picture>
           </figure>
-          <figure class="hands-tile ht-h">
+          <figure class="hands-tile hands-video hn-7">
+            <video muted loop playsinline preload="none" poster="hands/hands-video-49a0bba6-poster.jpg" width="540" height="960" aria-label="Clarence's video of glazed salmon and butter-poached lobster from the Paradise Catering ABQ kitchen">
+              <source src="hands/hands-video-49a0bba6.mp4" type="video/mp4">
+            </video>
+          </figure>
+          <figure class="hands-tile hn-8">
             <picture>
-              <source type="image/webp" srcset="hands/hands-video-red-beans.webp">
-              <img src="hands/hands-video-red-beans.jpg" alt="Close view of fried fish and shrimp over red beans and rice from the kitchen video" loading="lazy" decoding="async">
+              <source type="image/webp" srcset="hands/hands-glazed-wings-pan.webp">
+              <img src="hands/hands-glazed-wings-pan.jpg" alt="Foil pan of glazed, charred chicken wings and drumsticks" loading="lazy" decoding="async">
             </picture>
           </figure>
-          <figure class="hands-tile ht-i">
+          <figure class="hands-tile hn-9">
             <picture>
-              <source type="image/webp" srcset="hands/hands-video-greens.webp">
-              <img src="hands/hands-video-greens.jpg" alt="Close view of smothered greens and yams from the kitchen video" loading="lazy" decoding="async">
+              <source type="image/webp" srcset="hands/hands-fish-orzo.webp">
+              <img src="hands/hands-fish-orzo.jpg" alt="Seared fish fillet over golden orzo with sauteed greens and cherry tomatoes" loading="lazy" decoding="async">
+            </picture>
+          </figure>
+          <figure class="hands-tile hn-10">
+            <picture>
+              <source type="image/webp" srcset="hands/hands-blackened-fish-dirty-rice.webp">
+              <img src="hands/hands-blackened-fish-dirty-rice.jpg" alt="Blackened fish fillet with dirty rice and crawfish cream sauce, topped with green onion" loading="lazy" decoding="async">
+            </picture>
+          </figure>
+          <figure class="hands-tile hands-video hn-11">
+            <video muted loop playsinline preload="none" poster="hands/hands-video-85c443d5-poster.jpg" width="540" height="960" aria-label="Clarence's video of red beans and rice, oxtails, gumbo and short rib from the Paradise Catering ABQ kitchen">
+              <source src="hands/hands-video-85c443d5.mp4" type="video/mp4">
+            </video>
+          </figure>
+          <figure class="hands-tile hn-12">
+            <picture>
+              <source type="image/webp" srcset="hands/hands-sausage-orange-sauce.webp">
+              <img src="hands/hands-sausage-orange-sauce.jpg" alt="Grilled sausage plate with parmesan and orange sauce, dirty rice and green beans" loading="lazy" decoding="async">
             </picture>
           </figure>
         </div>
@@ -1628,20 +1641,10 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
                 <li>Mango pineapple slaw</li>
                 <li>A drink</li>
               </ul>
-              <ul class="include-thumbs" aria-label="Drink choices">
-                ${includeThumb("drink-blueberry-lemonade", "Blueberry lemonade")}
-                ${includeThumb("drink-strawberry-lemonade", "Strawberry lemonade")}
-                ${includeThumb("drink-mango-lemonade", "Mango lemonade")}
-                ${includeThumb("drink-sweet-tea", "Sweet tea")}
-              </ul>
             </div>
             ${choiceSide()}
             <div class="mini-dessert">
               <p>Mini dessert cup: Peach Cobbler Cheesecake Pudding or Lemon Blueberry Cheesecake Pudding</p>
-              <ul class="include-thumbs include-thumbs-dessert" aria-label="Mini dessert cup choices">
-                ${includeThumb("dessert-peach-cobbler-cheesecake-pudding", "Peach Cobbler Cheesecake Pudding")}
-                ${includeThumb("dessert-lemon-blueberry-cheesecake-pudding", "Lemon Blueberry Cheesecake Pudding")}
-              </ul>
             </div>
           </div>
         </div>
@@ -1683,19 +1686,6 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
             </article>
           </div>
           <p class="upsell"><a href="#addons">Add a dessert cup for ${addonPrice}</a></p>
-        </div>
-      </section>
-
-      <section id="kitchen">
-        <div class="wrap">
-          <p class="eyebrow">From our kitchen</p>
-          <h2>Plated by hand</h2>
-          <div class="bar" aria-hidden="true"></div>
-          <div class="kitchen-grid">
-            <figure class="k-a"><img src="hero/red-beans.jpg" width="1200" height="2133" alt="Red beans and rice with a grilled sausage link, fried fish and fried shrimp in a white bowl on dark wood" loading="lazy" decoding="async"></figure>
-            <figure class="k-b"><img src="hero/frame-a.jpg" width="720" height="1280" alt="Grilled sausage over rice in a savory sauce, topped with green onion" loading="lazy" decoding="async"></figure>
-            <figure class="k-c"><img src="hero/frame-b.jpg" width="720" height="1280" alt="Smothered greens and yams on a white plate" loading="lazy" decoding="async"></figure>
-          </div>
         </div>
       </section>
 
@@ -2118,22 +2108,33 @@ const COPIES = [
   ["assets/hero.js", "public/hero.js"],
   ["assets/cart.js", "public/cart.js"],
   ["assets/nav.js", "public/nav.js"],
-  ["assets/hands/hands-bayou-stuffed-chicken.jpg", "public/hands/hands-bayou-stuffed-chicken.jpg"],
-  ["assets/hands/hands-bayou-stuffed-chicken.webp", "public/hands/hands-bayou-stuffed-chicken.webp"],
-  ["assets/hands/hands-salmon-shrimp.jpg", "public/hands/hands-salmon-shrimp.jpg"],
-  ["assets/hands/hands-salmon-shrimp.webp", "public/hands/hands-salmon-shrimp.webp"],
-  ["assets/hands/hands-red-beans.jpg", "public/hands/hands-red-beans.jpg"],
-  ["assets/hands/hands-red-beans.webp", "public/hands/hands-red-beans.webp"],
-  ["assets/hands/hands-sausage-rice.jpg", "public/hands/hands-sausage-rice.jpg"],
-  ["assets/hands/hands-sausage-rice.webp", "public/hands/hands-sausage-rice.webp"],
-  ["assets/hands/hands-greens-yams.jpg", "public/hands/hands-greens-yams.jpg"],
-  ["assets/hands/hands-greens-yams.webp", "public/hands/hands-greens-yams.webp"],
-  ["assets/hands/hands-video-salmon.jpg", "public/hands/hands-video-salmon.jpg"],
-  ["assets/hands/hands-video-salmon.webp", "public/hands/hands-video-salmon.webp"],
-  ["assets/hands/hands-video-red-beans.jpg", "public/hands/hands-video-red-beans.jpg"],
-  ["assets/hands/hands-video-red-beans.webp", "public/hands/hands-video-red-beans.webp"],
-  ["assets/hands/hands-video-greens.jpg", "public/hands/hands-video-greens.jpg"],
-  ["assets/hands/hands-video-greens.webp", "public/hands/hands-video-greens.webp"],
+  ["assets/hands/hands-oxtails-rice-plate.jpg", "public/hands/hands-oxtails-rice-plate.jpg"],
+  ["assets/hands/hands-oxtails-rice-plate.webp", "public/hands/hands-oxtails-rice-plate.webp"],
+  ["assets/hands/hands-oxtail-pan.jpg", "public/hands/hands-oxtail-pan.jpg"],
+  ["assets/hands/hands-oxtail-pan.webp", "public/hands/hands-oxtail-pan.webp"],
+  ["assets/hands/hands-short-rib-grits.jpg", "public/hands/hands-short-rib-grits.jpg"],
+  ["assets/hands/hands-short-rib-grits.webp", "public/hands/hands-short-rib-grits.webp"],
+  ["assets/hands/hands-gumbo-rice.jpg", "public/hands/hands-gumbo-rice.jpg"],
+  ["assets/hands/hands-gumbo-rice.webp", "public/hands/hands-gumbo-rice.webp"],
+  ["assets/hands/hands-tomahawk-mac.jpg", "public/hands/hands-tomahawk-mac.jpg"],
+  ["assets/hands/hands-tomahawk-mac.webp", "public/hands/hands-tomahawk-mac.webp"],
+  ["assets/hands/hands-glazed-wings-pan.jpg", "public/hands/hands-glazed-wings-pan.jpg"],
+  ["assets/hands/hands-glazed-wings-pan.webp", "public/hands/hands-glazed-wings-pan.webp"],
+  ["assets/hands/hands-fish-orzo.jpg", "public/hands/hands-fish-orzo.jpg"],
+  ["assets/hands/hands-fish-orzo.webp", "public/hands/hands-fish-orzo.webp"],
+  ["assets/hands/hands-blackened-fish-dirty-rice.jpg", "public/hands/hands-blackened-fish-dirty-rice.jpg"],
+  ["assets/hands/hands-blackened-fish-dirty-rice.webp", "public/hands/hands-blackened-fish-dirty-rice.webp"],
+  ["assets/hands/hands-sausage-orange-sauce.jpg", "public/hands/hands-sausage-orange-sauce.jpg"],
+  ["assets/hands/hands-sausage-orange-sauce.webp", "public/hands/hands-sausage-orange-sauce.webp"],
+  ["assets/hands/hands-video-e9066bc9.mp4", "public/hands/hands-video-e9066bc9.mp4"],
+  ["assets/hands/hands-video-e9066bc9-poster.jpg", "public/hands/hands-video-e9066bc9-poster.jpg"],
+  ["assets/hands/hands-video-e9066bc9-poster.webp", "public/hands/hands-video-e9066bc9-poster.webp"],
+  ["assets/hands/hands-video-49a0bba6.mp4", "public/hands/hands-video-49a0bba6.mp4"],
+  ["assets/hands/hands-video-49a0bba6-poster.jpg", "public/hands/hands-video-49a0bba6-poster.jpg"],
+  ["assets/hands/hands-video-49a0bba6-poster.webp", "public/hands/hands-video-49a0bba6-poster.webp"],
+  ["assets/hands/hands-video-85c443d5.mp4", "public/hands/hands-video-85c443d5.mp4"],
+  ["assets/hands/hands-video-85c443d5-poster.jpg", "public/hands/hands-video-85c443d5-poster.jpg"],
+  ["assets/hands/hands-video-85c443d5-poster.webp", "public/hands/hands-video-85c443d5-poster.webp"],
   ["assets/catering-bg/catering-bg-1.jpg", "public/catering-bg/catering-bg-1.jpg"],
   ["assets/catering-bg/catering-bg-1.webp", "public/catering-bg/catering-bg-1.webp"],
   ["assets/catering-bg/catering-bg-1-800.jpg", "public/catering-bg/catering-bg-1-800.jpg"],
