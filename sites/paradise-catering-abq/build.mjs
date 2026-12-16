@@ -1330,34 +1330,35 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
       .hands { background: var(--ink); padding: 56px 0 64px; border-top: 1px solid var(--line); overflow: hidden; }
       .hands-head { max-width: 1200px; margin: 0 auto 24px; padding: 0 16px; }
       .hands-head h2 { margin: 6px 0 10px; }
+      /* Masonry columns: every photo keeps its natural aspect ratio, so nothing is cropped and there are no gaps. */
       .hands-grid {
-        display: grid; gap: 8px; padding: 0 8px; max-width: 1600px; margin: 0 auto;
-        grid-template-columns: repeat(2, 1fr); grid-auto-rows: 46vw;
+        columns: 2; column-gap: 8px; padding: 0 8px; max-width: 1600px; margin: 0 auto;
       }
-      .hands-tile { position: relative; margin: 0; overflow: hidden; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); }
-      .hands-tile picture, .hands-tile img, .hands-video video { display: block; width: 100%; height: 100%; object-fit: cover; }
+      .hands-tile { position: relative; margin: 0 0 8px; overflow: hidden; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); break-inside: avoid; -webkit-column-break-inside: avoid; page-break-inside: avoid; }
+      .hands-tile picture, .hands-tile img { display: block; width: 100%; height: auto; }
+      .hands-video video { display: block; width: 100%; height: 100%; object-fit: cover; }
+      .hands-video { aspect-ratio: 9 / 16; }
       .hands-tile img, .hands-video video { transition: transform 1.2s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.6s ease; }
       .hands-tile::after {
         content: ""; position: absolute; inset: 0; pointer-events: none;
         background: linear-gradient(180deg, rgba(15, 15, 15, 0) 55%, rgba(15, 15, 15, 0.55) 100%);
       }
       @media (hover: hover) {
-        .hands-tile:hover img, .hands-tile:hover video { transform: scale(1.08); filter: saturate(1.12) contrast(1.04); }
+        .hands-tile:hover img, .hands-tile:hover video { filter: saturate(1.12) contrast(1.04); }
       }
-      .hn-1, .hn-3, .hn-7, .hn-11 { grid-row: span 2; }
-      .hn-10 { grid-column: span 2; }
       @supports (animation-timeline: view()) {
         @media (prefers-reduced-motion: no-preference) {
           .hands-tile { animation: hands-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
-          .hands-tile img { animation: hands-drift linear both; animation-timeline: view(); animation-range: entry 0% exit 100%; }
         }
       }
       @keyframes hands-rise { from { opacity: 0; transform: translateY(36px) scale(0.96); } to { opacity: 1; transform: none; } }
       @keyframes hands-drift { from { transform: scale(1.12) translateY(-2%); } to { transform: scale(1.02) translateY(2%); } }
-      @media (min-width: 900px) {
-        .hands-grid { grid-template-columns: repeat(4, 1fr); grid-auto-rows: 230px; gap: 10px; padding: 0 10px; }
-        .hn-6 { grid-column: span 2; }
-        .hn-10 { grid-column: span 2; }
+      @media (min-width: 640px) {
+        .hands-grid { columns: 3; column-gap: 10px; padding: 0 10px; }
+        .hands-tile { margin-bottom: 10px; }
+      }
+      @media (min-width: 1100px) {
+        .hands-grid { columns: 4; }
       }
 
       /* catering top with background */
@@ -1528,13 +1529,13 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
           <figure class="hands-tile hn-1">
             <picture>
               <source type="image/webp" srcset="hands/hands-oxtails-rice-plate.webp">
-              <img src="hands/hands-oxtails-rice-plate.jpg" alt="Braised oxtails over rice with smothered greens and macaroni and cheese on a white plate" loading="lazy" decoding="async">
+              <img width="900" height="1600" src="hands/hands-oxtails-rice-plate.jpg" alt="Braised oxtails over rice with smothered greens and macaroni and cheese on a white plate" loading="lazy" decoding="async">
             </picture>
           </figure>
           <figure class="hands-tile hn-2">
             <picture>
               <source type="image/webp" srcset="hands/hands-oxtail-pan.webp">
-              <img src="hands/hands-oxtail-pan.jpg" alt="Pan of slow-braised oxtails in a rich brown gravy" loading="lazy" decoding="async">
+              <img width="747" height="1600" src="hands/hands-oxtail-pan.jpg" alt="Pan of slow-braised oxtails in a rich brown gravy" loading="lazy" decoding="async">
             </picture>
           </figure>
           <figure class="hands-tile hands-video hn-3">
@@ -1545,19 +1546,19 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
           <figure class="hands-tile hn-4">
             <picture>
               <source type="image/webp" srcset="hands/hands-short-rib-grits.webp">
-              <img src="hands/hands-short-rib-grits.jpg" alt="Braised short rib over creamy grits with gravy" loading="lazy" decoding="async">
+              <img width="900" height="1600" src="hands/hands-short-rib-grits.jpg" alt="Braised short rib over creamy grits with gravy" loading="lazy" decoding="async">
             </picture>
           </figure>
           <figure class="hands-tile hn-5">
             <picture>
               <source type="image/webp" srcset="hands/hands-gumbo-rice.webp">
-              <img src="hands/hands-gumbo-rice.jpg" alt="Bowl of gumbo with a scoop of white rice, shrimp and sausage" loading="lazy" decoding="async">
+              <img width="900" height="1600" src="hands/hands-gumbo-rice.jpg" alt="Bowl of gumbo with a scoop of white rice, shrimp and sausage" loading="lazy" decoding="async">
             </picture>
           </figure>
           <figure class="hands-tile hn-6">
             <picture>
               <source type="image/webp" srcset="hands/hands-tomahawk-mac.webp">
-              <img src="hands/hands-tomahawk-mac.jpg" alt="Tomahawk steak with macaroni and cheese, mashed potatoes and green beans" loading="lazy" decoding="async">
+              <img width="900" height="1600" src="hands/hands-tomahawk-mac.jpg" alt="Tomahawk steak with macaroni and cheese, mashed potatoes and green beans" loading="lazy" decoding="async">
             </picture>
           </figure>
           <figure class="hands-tile hands-video hn-7">
@@ -1568,19 +1569,19 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
           <figure class="hands-tile hn-8">
             <picture>
               <source type="image/webp" srcset="hands/hands-glazed-wings-pan.webp">
-              <img src="hands/hands-glazed-wings-pan.jpg" alt="Foil pan of glazed, charred chicken wings and drumsticks" loading="lazy" decoding="async">
+              <img width="1200" height="1600" src="hands/hands-glazed-wings-pan.jpg" alt="Foil pan of glazed, charred chicken wings and drumsticks" loading="lazy" decoding="async">
             </picture>
           </figure>
           <figure class="hands-tile hn-9">
             <picture>
               <source type="image/webp" srcset="hands/hands-fish-orzo.webp">
-              <img src="hands/hands-fish-orzo.jpg" alt="Seared fish fillet over golden orzo with sauteed greens and cherry tomatoes" loading="lazy" decoding="async">
+              <img width="900" height="1600" src="hands/hands-fish-orzo.jpg" alt="Seared fish fillet over golden orzo with sauteed greens and cherry tomatoes" loading="lazy" decoding="async">
             </picture>
           </figure>
           <figure class="hands-tile hn-10">
             <picture>
               <source type="image/webp" srcset="hands/hands-blackened-fish-dirty-rice.webp">
-              <img src="hands/hands-blackened-fish-dirty-rice.jpg" alt="Blackened fish fillet with dirty rice and crawfish cream sauce, topped with green onion" loading="lazy" decoding="async">
+              <img width="1600" height="900" src="hands/hands-blackened-fish-dirty-rice.jpg" alt="Blackened fish fillet with dirty rice and crawfish cream sauce, topped with green onion" loading="lazy" decoding="async">
             </picture>
           </figure>
           <figure class="hands-tile hands-video hn-11">
@@ -1591,7 +1592,7 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
           <figure class="hands-tile hn-12">
             <picture>
               <source type="image/webp" srcset="hands/hands-sausage-orange-sauce.webp">
-              <img src="hands/hands-sausage-orange-sauce.jpg" alt="Grilled sausage plate with parmesan and orange sauce, dirty rice and green beans" loading="lazy" decoding="async">
+              <img width="1200" height="1600" src="hands/hands-sausage-orange-sauce.jpg" alt="Grilled sausage plate with parmesan and orange sauce, dirty rice and green beans" loading="lazy" decoding="async">
             </picture>
           </figure>
         </div>

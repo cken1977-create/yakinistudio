@@ -585,3 +585,31 @@ test("Plated by hand section is gone, and no photo appears twice on the page", a
   const samePhoto = [...byPixels.values()].filter((list) => list.length > 1);
   assert.deepEqual(samePhoto, [], "same photo used under different names");
 });
+
+test("Made with these hands shows every photo whole in a masonry layout, with no cover crops", async () => {
+  await runBuild();
+  const html = await readFile(indexPath, "utf8");
+  const css = html.slice(html.indexOf("<style>"), html.indexOf("</style>"));
+  assert.match(css, /\.hands-grid \{[^}]*columns:\s*2;/, "hands grid uses masonry columns");
+  assert.doesNotMatch(css, /\.hands-tile picture, \.hands-tile img[^{]*\{[^}]*object-fit:\s*cover/, "gallery photos are not cover-cropped");
+  assert.doesNotMatch(css, /\.hands-grid \{[^}]*grid-auto-rows/, "gallery rows are not fixed-height");
+  const start = html.indexOf('<section id="hands"');
+  const sec = html.slice(start, html.indexOf("</section>", start));
+  const photos = [...sec.matchAll(/<img width="(\d+)" height="(\d+)" src="(hands\/[^"]+\.jpg)"/g)];
+  assert.equal(photos.length, 9, "all 9 gallery photos carry their natural width and height");
+  for (const [, w, h, src] of photos) {
+    const buf = await readFile(join(root, "public", src));
+    // JPEG SOF dimensions
+    let i = 2, dw = 0, dh = 0;
+    while (i < buf.length) {
+      if (buf[i] !== 0xff) { i++; continue; }
+      const marker = buf[i + 1];
+      if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) { dh = buf.readUInt16BE(i + 5); dw = buf.readUInt16BE(i + 7); break; }
+      i += 2 + buf.readUInt16BE(i + 2);
+    }
+    assert.equal(Number(w), dw, src + " width matches the file");
+    assert.equal(Number(h), dh, src + " height matches the file");
+  }
+  // Video tiles keep the 9c5b3e4 behavior.
+  assert.equal((sec.match(/<video muted loop playsinline preload="none"/g) || []).length, 3);
+});
