@@ -506,3 +506,28 @@ test("catering choice lists: sides with premium marked, salads, breads, desserts
   assert.ok(sec.includes("Dessert add-on for The Gathering and The Spread: +$3 per guest."));
   assert.doesNotMatch(sec, /suggested/i);
 });
+
+test("dessert cup flavors are listed once, cleanly, and add-on cards are not squeezed into the plate grid", async () => {
+  await runBuild();
+  const html = await readFile(indexPath, "utf8");
+  const dStart = html.indexOf('class="card addon-card addon-card-dessert"');
+  assert.ok(dStart > 0, "dessert card exists");
+  const card = html.slice(dStart, html.indexOf("</article>", dStart));
+  const desc = card.match(/<p class="desc">([\s\S]*?)<\/p>/);
+  assert.ok(desc, "dessert card has a description");
+  assert.equal(desc[1].trim(), "Peach Cobbler Cheesecake Pudding or Lemon Blueberry Cheesecake Pudding. Pick your flavor in the cart.");
+  assert.equal((desc[1].match(/Peach Cobbler Cheesecake Pudding/g) || []).length, 1);
+  assert.equal((desc[1].match(/Lemon Blueberry Cheesecake Pudding/g) || []).length, 1);
+  assert.doesNotMatch(card, /banana/i);
+  const addons = html.slice(html.indexOf('<section id="addons"'), html.indexOf("</section>", html.indexOf('<section id="addons"')));
+  assert.doesNotMatch(addons, /banana/i);
+
+  // The 12-column side-by-side card layout (wide screens) belongs to the plate cards only.
+  // Applied to every .cards .card it squeezed the drink and dessert add-on cards into ~20-40px columns.
+  const css = html.slice(html.indexOf("<style>"), html.indexOf("</style>"));
+  const twelve = [...css.matchAll(/([^{}]+)\{[^{}]*grid-template-columns:\s*repeat\(12,[^{}]*\}/g)].map((m) => m[1].trim());
+  assert.ok(twelve.length >= 1, "plate 12-column layout still exists");
+  for (const sel of twelve) {
+    for (const part of sel.split(",")) assert.match(part.trim(), /#plates\b/, "12-column card grid must be scoped to #plates: " + part.trim());
+  }
+});

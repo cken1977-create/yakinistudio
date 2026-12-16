@@ -1020,7 +1020,8 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
         .hero h1 .line-b { font-size: 0.4em; }
         .hero .sub { font-size: 1.2rem; }
         .hero .btn { width: min(360px, 100%); min-height: 72px; font-size: 1.9rem; }
-        .cards .card { grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center; }
+        /* Only the plate cards use the 12-column side-by-side layout; add-on and dessert cards stack normally. */
+        #plates .cards .card { grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center; }
         #plates .card picture { grid-column: 1 / 8; grid-row: 1; }
         #plates .card .card-body {
           grid-column: 7 / 13;
