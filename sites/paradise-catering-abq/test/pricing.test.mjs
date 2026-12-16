@@ -5,6 +5,7 @@ import {
   validateCustomer,
   orderingWindow,
   assertOrderingOpen,
+  assertPickupDayOpen,
   buildPaymentOrder,
   menu,
   money,
@@ -94,22 +95,26 @@ test("customer name, phone, email and pickup day are required (email carries the
 });
 
 test("ordering closes Thursday 5:00 PM MST for that weekend and reopens Monday", () => {
+  // Updated Dec 16 2026 for Clarence's per-day cutoffs: Friday pickup closes Thursday
+  // 5:00 PM, Saturday pickup closes Friday 5:00 PM, Sunday pickup closes Saturday 5:00 PM.
   // December is MST (UTC-7).
   assert.equal(orderingWindow(new Date("2026-12-15T20:00:00Z")).open, true); // Tue
   assert.equal(orderingWindow(new Date("2026-12-17T23:59:00Z")).open, true); // Thu 4:59 PM MST
-  assert.equal(orderingWindow(new Date("2026-12-18T00:00:00Z")).open, false); // Thu 5:00 PM MST
-  assert.equal(orderingWindow(new Date("2026-12-19T19:00:00Z")).open, false); // Sat
-  assert.equal(orderingWindow(new Date("2026-12-21T06:59:00Z")).open, false); // Sun 11:59 PM MST
+  assert.equal(orderingWindow(new Date("2026-12-18T00:00:00Z")).closed.friday, true); // Thu 5:00 PM MST closes Friday pickup
+  assert.equal(orderingWindow(new Date("2026-12-18T00:00:00Z")).open, true); // Saturday and Sunday pickup still open
+  assert.equal(orderingWindow(new Date("2026-12-19T19:00:00Z")).open, true); // Sat noon: Sunday pickup still open
+  assert.equal(orderingWindow(new Date("2026-12-19T19:00:00Z")).closed.saturday, true);
+  assert.equal(orderingWindow(new Date("2026-12-21T06:59:00Z")).dates.friday, "2026-12-25"); // Sun 11:59 PM MST shows next weekend
   assert.equal(orderingWindow(new Date("2026-12-21T07:00:00Z")).open, true); // Mon 12:00 AM MST
   assert.deepEqual(orderingWindow(new Date("2026-12-15T20:00:00Z")).dates, {
     friday: "2026-12-18",
     saturday: "2026-12-19",
     sunday: "2026-12-20",
   });
-  assert.throws(() => assertOrderingOpen(new Date("2026-12-19T19:00:00Z")), (e) => e.status === 409 && e.code === "ordering_closed");
+  assert.throws(() => assertPickupDayOpen(orderingWindow(new Date("2026-12-19T19:00:00Z")), "saturday"), (e) => e.status === 409 && e.code === "day_closed");
   // Summer is MDT (UTC-6): Thursday 5:00 PM local is 23:00 UTC.
-  assert.equal(orderingWindow(new Date("2027-07-01T22:59:00Z")).open, true);
-  assert.equal(orderingWindow(new Date("2027-07-01T23:00:00Z")).open, false);
+  assert.equal(orderingWindow(new Date("2027-07-01T22:59:00Z")).closed.friday, false);
+  assert.equal(orderingWindow(new Date("2027-07-01T23:00:00Z")).closed.friday, true);
 });
 
 test("sweet tea alone is priced at $2.00 by the server", () => {

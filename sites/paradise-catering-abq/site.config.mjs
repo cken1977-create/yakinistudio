@@ -29,7 +29,7 @@ export const PICKUP_TIME_PLACE = "3:00–5:00 PM · 900 Valencia Dr SE, Albuquer
  * Order-by deadline.
  * null or "" shows "Coming soon".
  */
-export const ORDER_BY = "Thursday 5:00 PM MST";
+export const ORDER_BY = "5:00 PM MT the day before pickup";
 
 /**
  * Price for both plates. There is one size.

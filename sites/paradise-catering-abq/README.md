@@ -1,6 +1,6 @@
 # Paradise Catering ABQ
 
-One-page ordering and catering site. The page is plain HTML written by `node build.mjs` from `site.config.mjs`. There is no framework and no runtime package.
+One-page ordering and catering site. The page is plain HTML written by `node build.mjs` from `site.config.mjs`. There is no framework. Checkout uses one package, `@vercel/blob`, to enforce the pickup-day order cap.
 
 ## Edit pickup info and prices
 
@@ -12,7 +12,8 @@ Open `site.config.mjs`. That file is the only place those values live.
 - Checkout is an on-site cart. Each menu item has an "Add … to cart" button. The customer picks the plate drink, side and mini dessert, or the bowl base, then the pickup day (Friday, Saturday or Sunday), name and phone (email optional), and pays with the payment buttons in the cart.
 - The server routes in `api/checkout/` (`config`, `create-order`, `capture-order`) price every order from `lib/pricing.mjs`, which reads `PLATE_PRICE`, `BOWL_PRICE` and `ADDON_PRICE` from this file. Prices sent by the browser are ignored.
 - Payment keys are read from the host environment: `PAYPAL_YAKINI_CLIENT_ID` and `PAYPAL_YAKINI_SECRET`. Set `PAYPAL_ENV=sandbox` to use the sandbox; otherwise live is used.
-- Online checkout is closed from Thursday 5:00 PM Albuquerque time through Sunday, and opens again Monday. If checkout cannot load, the cart shows "Call to order: (505) 895-9558".
+- Each pickup day has its own cutoff, 5:00 PM Albuquerque time the day before: Friday pickup closes Thursday 5:00 PM, Saturday pickup closes Friday 5:00 PM, and Sunday pickup closes Saturday 5:00 PM. After Saturday 5:00 PM the cart offers the next weekend. If checkout cannot load, the cart shows "Call to order: (505) 895-9558".
+- Each pickup date accepts 30 online and phone orders combined. A sold-out day is marked "Sold out" and the server refuses a new order for that date. The count is the pickup date (for example 2026-12-18), so the next weekend starts over. The private order store must be connected to this project or checkout refuses orders and asks the customer to call. The connection provides `BLOB_READ_WRITE_TOKEN`. Do not put that value in the repo.
 - Without JavaScript, each item button calls the phone ordering line, (505) 895-9558. (505) 895-9558 is the only phone number on the site, and the site has no texting links.
 - `SMS_GENERAL`, `SMS_PLATES`, `SMS_BOWLS`, `SMS_ADDONS`, `SMS_BOOKING` — the prefilled text messages.
 - `FACEBOOK_URL` and the phone constants are here too.

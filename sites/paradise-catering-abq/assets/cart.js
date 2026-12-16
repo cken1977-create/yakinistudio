@@ -187,7 +187,7 @@
     document.body.classList.add("cart-locked");
     render();
     closeBtn.focus();
-    if (!state.config && !state.configError) loadConfig();
+    loadConfig();
   }
   function closeCart() {
     drawer.hidden = true;
@@ -205,7 +205,7 @@
         if (!drawer.hidden) render();
       })
       .catch(function () {
-        state.configError = true;
+        if (!state.config) state.configError = true;
         if (!drawer.hidden) render();
       });
   }
@@ -232,14 +232,76 @@
     }).join("") + '</ul>';
   }
 
+  function isSoldOut(dayId) {
+    var sold = state.config && state.config.soldOut;
+    return !!(sold && sold[dayId]);
+  }
+
+  function capacityPaused() {
+    return !!(state.config && state.config.capacityAvailable === false);
+  }
+
+  function dayName(dayId) {
+    for (var i = 0; i < DAYS.length; i++) if (DAYS[i][0] === dayId) return DAYS[i][1];
+    return "That day";
+  }
+
+  var CUTOFF_DAY = { friday: "Thursday", saturday: "Friday", sunday: "Saturday" };
+
+  function isClosed(dayId) {
+    var closed = state.config && state.config.closed;
+    return !!(closed && closed[dayId]);
+  }
+
+  function isUnavailableDay(dayId) {
+    return isSoldOut(dayId) || isClosed(dayId);
+  }
+
+  function closedText(dayId) {
+    return dayName(dayId) + " pickup is closed. Ordering for " + dayName(dayId) + " pickup closed " +
+      (CUTOFF_DAY[dayId] || "the day before") + " at 5:00 PM MT. Please choose another pickup day or call " + PHONE_DISPLAY + ".";
+  }
+
+  function soldOutText(dayId) {
+    return dayName(dayId) + " is sold out. Please choose another pickup day or call " + PHONE_DISPLAY + ".";
+  }
+
+  function everyDaySoldOut() {
+    return DAYS.every(function (d) { return isSoldOut(d[0]); });
+  }
+
+  function everyDayUnavailable() {
+    return DAYS.every(function (d) { return isUnavailableDay(d[0]); });
+  }
+
+  function unavailableSummary() {
+    var closedNames = [];
+    var soldNames = [];
+    DAYS.forEach(function (d) {
+      if (isClosed(d[0])) closedNames.push(d[1]);
+      else if (isSoldOut(d[0])) soldNames.push(d[1]);
+    });
+    if (!closedNames.length && soldNames.length === 3) return "Friday, Saturday and Sunday are sold out for this weekend. Please call " + PHONE_DISPLAY + ".";
+    var parts = [];
+    if (closedNames.length) parts.push(closedNames.join(" and ") + (closedNames.length > 1 ? " pickups are" : " pickup is") + " closed");
+    if (soldNames.length) parts.push(soldNames.length === 3 ? "Friday, Saturday and Sunday" : soldNames.join(" and ") + (soldNames.length > 1 ? " are" : " is") + " sold out");
+    return parts.join(", and ") + " for this weekend. Please call " + PHONE_DISPLAY + ".";
+  }
+
   function checkoutFormHtml() {
     var c = state.customer;
     var dates = (state.config && state.config.dates) || {};
+    if (isUnavailableDay(state.pickupDay)) state.pickupDay = "";
     return '<h3 class="cart-section-title">Pickup day</h3>' +
       '<fieldset class="pickup-days"><legend class="cart-legend">Pickup only, choose a day (required)</legend>' +
       DAYS.map(function (d) {
         var date = dates[d[0]] ? " · " + formatDate(dates[d[0]]) : "";
-        return '<label><input type="radio" name="pickupDay" value="' + d[0] + '"' + (state.pickupDay === d[0] ? " checked" : "") + '> ' + d[1] + esc(date) + '</label>';
+        var sold = isSoldOut(d[0]);
+        var closed = isClosed(d[0]);
+        var off = sold || closed;
+        var tag = closed ? ' <span class="sold-out-tag">Closed · orders closed ' + CUTOFF_DAY[d[0]] + ' 5 PM</span>'
+          : (sold ? ' <span class="sold-out-tag">Sold out</span>' : ' <span class="cutoff-tag">Order by ' + CUTOFF_DAY[d[0]] + ' 5 PM</span>');
+        return '<label class="' + (off ? "is-sold-out" : "") + '"' + (off ? ' aria-disabled="true"' : "") + '><input type="radio" name="pickupDay" value="' + d[0] + '"' + (off ? " disabled" : "") + (state.pickupDay === d[0] && !off ? " checked" : "") + '> ' + d[1] + esc(date) + tag + '</label>';
       }).join("") + '</fieldset>' +
       '<h3 class="cart-section-title">Your details</h3>' +
       '<div class="cart-field"><label for="cust-name">Name (required)</label><input id="cust-name" name="name" autocomplete="name" maxlength="80" value="' + esc(c.name) + '"></div>' +
@@ -255,13 +317,20 @@
 
   function render() {
     if (state.view === "confirm" && state.confirmation) return renderConfirm();
-    var html = '<p class="cart-note">Pickup only · Friday, Saturday or Sunday, 3:00–5:00 PM · 900 Valencia Dr SE, Albuquerque · Orders close Thursday 5:00 PM MST</p>';
+    var html = '<p class="cart-note">Pickup only · Friday, Saturday or Sunday, 3:00–5:00 PM · 900 Valencia Dr SE, Albuquerque · Friday orders close Thursday 5:00 PM MT, Saturday orders close Friday 5:00 PM MT, Sunday orders close Saturday 5:00 PM MT</p>';
     html += linesHtml();
     if (state.lines.length) {
       html += '<div class="cart-totals"><div class="cart-total-row"><span>Total</span><b id="cart-total">' + money(total()) + '</b></div></div>';
       html += '<div id="checkout-area">';
       if (state.config && state.config.open === false) {
-        html += '<p class="cart-error">Online ordering for this weekend closed Thursday at 5:00 PM MST. Ordering opens again Monday.</p>' +
+        html += '<p class="cart-error">Online ordering is closed right now. Friday orders close Thursday 5:00 PM MT, Saturday orders close Friday 5:00 PM MT, and Sunday orders close Saturday 5:00 PM MT.</p>' +
+          fallbackHtml("Need to order?");
+      } else if (capacityPaused()) {
+        html += '<p class="cart-error">Online ordering is unavailable right now. Please call ' + PHONE_DISPLAY + '.</p>' +
+          fallbackHtml("Need to order?");
+      } else if (everyDayUnavailable()) {
+        html += checkoutFormHtml();
+        html += '<p class="cart-error">' + esc(unavailableSummary()) + '</p>' +
           fallbackHtml("Need to order?");
       } else {
         html += checkoutFormHtml();
@@ -279,7 +348,7 @@
     body.innerHTML = html;
     state.buttonsRendered = false;
     bindForm();
-    if (state.lines.length && state.config && state.config.available && state.config.open !== false) mountButtons();
+    if (state.lines.length && state.config && state.config.available && state.config.open !== false && !capacityPaused() && !everyDayUnavailable()) mountButtons();
   }
 
   function readForm() {
@@ -304,7 +373,10 @@
 
   function validateLocal() {
     readForm();
+    if (capacityPaused()) return "Online ordering is unavailable right now. Please call " + PHONE_DISPLAY + ".";
     if (!state.pickupDay) return "Please choose a pickup day: Friday, Saturday or Sunday.";
+    if (isClosed(state.pickupDay)) return closedText(state.pickupDay);
+    if (isSoldOut(state.pickupDay)) return soldOutText(state.pickupDay);
     if (state.customer.name.trim().length < 2) return "Please enter your name.";
     var digits = state.customer.phone.replace(/\D/g, "");
     if (digits.length < 10) return "Please enter a phone number we can reach you at.";
