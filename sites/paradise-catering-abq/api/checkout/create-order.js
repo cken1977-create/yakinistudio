@@ -1,4 +1,5 @@
-import { priceCart, validateCustomer, assertOrderingOpen, buildPaymentOrder, money, OrderError } from "../../lib/pricing.mjs";
+import { priceCart, validateCustomer, assertOrderingOpen, assertPickupDayOpen, buildPaymentOrder, money, OrderError } from "../../lib/pricing.mjs";
+import { checkoutNow, isTestSoldOutDate } from "../../lib/checkout-clock.mjs";
 import { createPaymentOrder } from "../../lib/paypal.mjs";
 import { sendJson, readJson, sameOrigin } from "../../lib/http.mjs";
 import { capacityFromEnv } from "../../lib/capacity-blob.mjs";
@@ -12,7 +13,7 @@ import { soldOutMessage, CAPACITY_UNAVAILABLE_MESSAGE } from "../../lib/capacity
 export async function handleCreateOrder(req, res, deps = {}) {
   if (req.method !== "POST") return sendJson(res, 405, { error: "method_not_allowed" });
   if (!sameOrigin(req)) return sendJson(res, 403, { error: "forbidden" });
-  const now = deps.now || (() => new Date());
+  const now = deps.now || checkoutNow();
   const create = deps.createPaymentOrder || createPaymentOrder;
   const capacity = deps.capacity || (await capacityFromEnv());
   let holdId = null;
@@ -25,6 +26,8 @@ export async function handleCreateOrder(req, res, deps = {}) {
     const customer = validateCustomer(body);
     const date = window.dates?.[customer.pickupDay];
     if (!date) throw new OrderError("Please choose a pickup day: Friday, Saturday or Sunday.");
+    assertPickupDayOpen(window, customer.pickupDay);
+    if (isTestSoldOutDate(window.dates, date)) throw new OrderError(soldOutMessage(customer.pickupLabel), 409, "sold_out");
 
     let hold;
     try {

@@ -207,38 +207,93 @@ function iso(p) {
   return `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
 }
 
+const PICKUP_DAY_IDS = ["friday", "saturday", "sunday"];
+const PICKUP_DAY_NAMES = { friday: "Friday", saturday: "Saturday", sunday: "Sunday" };
+const CUTOFF_DAY_NAMES = { friday: "Thursday", saturday: "Friday", sunday: "Saturday" };
+
+/** Customer-facing cutoff for each pickup day. Times are Albuquerque (Mountain) time. */
+export const DAY_CUTOFF_TEXT = {
+  friday: "Thursday 5:00 PM MT",
+  saturday: "Friday 5:00 PM MT",
+  sunday: "Saturday 5:00 PM MT",
+};
+export const CUTOFFS_TEXT =
+  "Friday orders close Thursday 5:00 PM MT, Saturday orders close Friday 5:00 PM MT, Sunday orders close Saturday 5:00 PM MT";
+
+function localKey(y, m, d, hour, minute) {
+  return (((y * 100 + m) * 100 + d) * 100 + hour) * 100 + minute;
+}
+
+/**
+ * A pickup date closes at 5:00 PM Albuquerque time on the day before it:
+ * Friday pickup closes Thursday 5:00 PM, Saturday pickup closes Friday 5:00 PM,
+ * Sunday pickup closes Saturday 5:00 PM. Compared on the Albuquerque calendar,
+ * so daylight saving changes do not move the cutoff.
+ */
+export function pickupDateClosed(isoDate, now = new Date()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(isoDate || ""))) return true;
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const before = addDays(y, m, d, -1);
+  const p = denverParts(now);
+  return localKey(p.year, p.month, p.day, p.hour, p.minute) >= localKey(before.year, before.month, before.day, 17, 0);
+}
+
 /**
  * Ordering window for weekend pickup, Albuquerque time.
- * Orders for a weekend close Thursday 5:00 PM. From Thursday 5:00 PM through
- * Sunday, online checkout for that weekend is closed and opens again Monday
- * for the next weekend.
+ * Each pickup day has its own cutoff, 5:00 PM Albuquerque time the day before.
+ * The window shows the coming weekend until Saturday 5:00 PM, when Sunday
+ * pickup closes. From then until the next Saturday 5:00 PM it shows the next
+ * weekend, so ordering for next weekend opens Saturday evening.
  */
 export function orderingWindow(now = new Date()) {
   const p = denverParts(now);
   const wd = p.weekday;
-  const afterThursdayCutoff = wd === 4 && (p.hour > 17 || (p.hour === 17 && p.minute >= 0));
-  const open = wd === 1 || wd === 2 || wd === 3 || (wd === 4 && !afterThursdayCutoff);
-  // Friday of the weekend being ordered (only meaningful while open).
-  const daysToFriday = (5 - wd + 7) % 7;
-  const friday = addDays(p.year, p.month, p.day, daysToFriday === 0 && wd !== 5 ? 7 : daysToFriday);
+  // Friday of the weekend in progress or coming up.
+  let back;
+  if (wd === 0) back = -2; // Sunday: the Friday two days ago
+  else if (wd === 6) back = -1; // Saturday: yesterday
+  else back = 5 - wd; // Monday 4 ... Friday 0
+  let friday = addDays(p.year, p.month, p.day, back);
+  const sundayOfWeekend = addDays(friday.year, friday.month, friday.day, 2);
+  if (pickupDateClosed(iso(sundayOfWeekend), now)) {
+    friday = addDays(friday.year, friday.month, friday.day, 7);
+  }
   const dates = {
     friday: iso(friday),
     saturday: iso(addDays(friday.year, friday.month, friday.day, 1)),
     sunday: iso(addDays(friday.year, friday.month, friday.day, 2)),
   };
-  return { open, dates, cutoff: "Thursday 5:00 PM MST" };
+  const closed = {};
+  for (const day of PICKUP_DAY_IDS) closed[day] = pickupDateClosed(dates[day], now);
+  const open = PICKUP_DAY_IDS.some((day) => !closed[day]);
+  return { open, dates, closed, cutoff: CUTOFFS_TEXT, cutoffs: { ...DAY_CUTOFF_TEXT } };
 }
 
 export function assertOrderingOpen(now = new Date()) {
   const w = orderingWindow(now);
   if (!w.open) {
     throw new OrderError(
-      "Online ordering for this weekend closed Thursday at 5:00 PM MST. Call (505) 895-9558 and we'll help.",
+      "Online ordering is closed right now. Call (505) 895-9558 and we'll help.",
       409,
       "ordering_closed",
     );
   }
   return w;
+}
+
+export function pickupDayClosedMessage(day) {
+  const name = PICKUP_DAY_NAMES[day] || "That day";
+  const cutoffDay = CUTOFF_DAY_NAMES[day];
+  const when = cutoffDay ? ` Ordering for ${name} pickup closed ${cutoffDay} at 5:00 PM MT.` : "";
+  return `${name} pickup is closed.${when} Please choose another pickup day or call (505) 895-9558.`;
+}
+
+/** Refuse a pickup day whose own cutoff has passed. */
+export function assertPickupDayOpen(window, pickupDay) {
+  if (!window?.closed || window.closed[pickupDay] !== false) {
+    throw new OrderError(pickupDayClosedMessage(pickupDay), 409, "day_closed");
+  }
+  return window;
 }
 
 /** Short text for the payment record: who, phone, pickup day. Max 127 chars. */

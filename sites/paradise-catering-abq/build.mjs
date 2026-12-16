@@ -66,7 +66,7 @@ const DESCRIPTION =
   "Paradise Catering ABQ. Smoked and fire-grilled plates and bowls for pickup in Albuquerque. Call to order: (505) 895-9558.";
 
 const ORDER_NOTICE =
-  "Pickup only, no delivery · Pickup Friday, Saturday or Sunday, 3:00–5:00 PM · 900 Valencia Dr SE, Albuquerque · Order by Thursday 5:00 PM MST";
+  "Pickup only, no delivery · Pickup Friday, Saturday or Sunday, 3:00–5:00 PM · 900 Valencia Dr SE, Albuquerque · Friday orders close Thu 5 PM, Saturday orders close Fri 5 PM, Sunday orders close Sat 5 PM (MT)";
 
 function orderNotice() {
   return `<p class="order-notice">${escapeHtml(ORDER_NOTICE)}</p>`;
@@ -1218,6 +1218,13 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
       .pickup-days input { width: 20px; height: 20px; accent-color: #d4541f; }
       .pickup-days label.is-sold-out { cursor: not-allowed; opacity: 0.55; }
       .pickup-days label.is-sold-out input { cursor: not-allowed; }
+      .cutoff-tag {
+        margin-left: auto;
+        color: var(--cream);
+        font-family: var(--mono);
+        font-size: 0.68rem;
+        letter-spacing: 0.04em;
+      }
       .sold-out-tag {
         margin-left: auto;
         color: var(--gold);
@@ -1501,7 +1508,7 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
             <img class="hero-still" src="${HERO_MEDIA.still}" width="1200" height="2133" alt="${escapeHtml(HERO_MEDIA.stillAlt)}" loading="lazy" decoding="async">
             <div class="media-shade" aria-hidden="true"></div>
           </div>
-          <p class="media-cap" aria-hidden="true"><span>Fri · Sat · Sun pickup</span><span>Order by Thu 5pm</span></p>
+          <p class="media-cap" aria-hidden="true"><span>Fri · Sat · Sun pickup</span><span>Order by 5pm the day before</span></p>
         </div>
         <div class="layer-front">
           <div class="hero-ui">

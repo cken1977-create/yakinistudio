@@ -3,6 +3,8 @@ import { sendJson, readJson, sameOrigin } from "../../lib/http.mjs";
 import { notifyOrderPaid, parseOrderDescription } from "../../lib/notify.mjs";
 import { capacityFromEnv } from "../../lib/capacity-blob.mjs";
 import { soldOutCaptureMessage, CAPTURE_UNAVAILABLE_MESSAGE, isIsoDate } from "../../lib/capacity.mjs";
+import { pickupDateClosed, pickupDayClosedMessage } from "../../lib/pricing.mjs";
+import { checkoutNow, testSoldOutDays } from "../../lib/checkout-clock.mjs";
 
 const ORDER_ID = /^[A-Z0-9]{6,36}$/i;
 const NOT_CHARGED = "The payment did not go through. You have not been charged. Please try again or text us your order.";
@@ -24,7 +26,7 @@ function summary(order) {
 export async function handleCaptureOrder(req, res, deps = {}) {
   if (req.method !== "POST") return sendJson(res, 405, { error: "method_not_allowed" });
   if (!sameOrigin(req)) return sendJson(res, 403, { error: "forbidden" });
-  const now = deps.now || (() => new Date());
+  const now = deps.now || checkoutNow();
   const getOrder = deps.getPaymentOrder || getPaymentOrder;
   const capture = deps.capturePaymentOrder || capturePaymentOrder;
   const notify = deps.notifyOrderPaid || notifyOrderPaid;
@@ -49,6 +51,19 @@ export async function handleCaptureOrder(req, res, deps = {}) {
     }
     if (!isIsoDate(date)) {
       return sendJson(res, 409, { error: "capacity_unavailable", message: CAPTURE_UNAVAILABLE_MESSAGE });
+    }
+    // The pickup day's own cutoff can pass while the customer is paying. Refuse
+    // before capture so no money is taken for a day that has closed.
+    if (pickupDateClosed(date, now())) {
+      const dayId = String(who.pickupDay || "").toLowerCase();
+      return sendJson(res, 409, {
+        error: "day_closed",
+        message: pickupDayClosedMessage(dayId).replace(" Please choose another pickup day or call", " You have not been charged. Please choose another pickup day or call"),
+      });
+    }
+    const testSoldOut = testSoldOutDays().includes(String(who.pickupDay || "").toLowerCase());
+    if (testSoldOut) {
+      return sendJson(res, 409, { error: "sold_out", message: soldOutCaptureMessage(dayLabel) });
     }
 
     let claim;
