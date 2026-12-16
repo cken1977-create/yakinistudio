@@ -7,6 +7,31 @@ import { pickupDateClosed, pickupDayClosedMessage } from "../../lib/pricing.mjs"
 import { checkoutNow, testSoldOutDays } from "../../lib/checkout-clock.mjs";
 
 const ORDER_ID = /^[A-Z0-9]{6,36}$/i;
+/**
+ * PayPal's capture response is the minimal representation by default: it carries
+ * the capture id and amount, but not the purchase unit description (pickup day,
+ * name, phone, email) or the items. Those were saved when the order was created
+ * and are on the order fetched just before capture. Rebuild the full order so
+ * the confirmation and owner alert emails, and the confirmation page, have them.
+ */
+export function orderWithDetails(captured, before) {
+  const capUnit = captured?.purchase_units?.[0] || {};
+  const beforeUnit = before?.purchase_units?.[0] || {};
+  const unit = { ...beforeUnit, ...capUnit };
+  if (!capUnit.description && beforeUnit.description) unit.description = beforeUnit.description;
+  if (!capUnit.custom_id && beforeUnit.custom_id) unit.custom_id = beforeUnit.custom_id;
+  if (!(Array.isArray(capUnit.items) && capUnit.items.length) && Array.isArray(beforeUnit.items)) unit.items = beforeUnit.items;
+  if (!capUnit.amount && beforeUnit.amount) unit.amount = beforeUnit.amount;
+  const rest = (captured?.purchase_units || before?.purchase_units || []).slice(1);
+  return {
+    ...(before || {}),
+    ...(captured || {}),
+    id: captured?.id || before?.id,
+    status: captured?.status || before?.status,
+    purchase_units: [unit, ...rest],
+  };
+}
+
 const NOT_CHARGED = "The payment did not go through. You have not been charged. Please try again or text us your order.";
 
 function summary(order) {
@@ -84,15 +109,16 @@ export async function handleCaptureOrder(req, res, deps = {}) {
     const result = await capture(orderId);
     if (result.ok && result.data?.status === "COMPLETED") {
       claimed = null;
-      await notify(result.data);
-      return sendJson(res, 200, summary(result.data));
+      const full = orderWithDetails(result.data, existing.data);
+      await notify(full);
+      return sendJson(res, 200, summary(full));
     }
     const issue = result.data?.details?.[0]?.issue;
     if (issue === "ORDER_ALREADY_CAPTURED") {
       const again = await getOrder(orderId);
       if (again.ok && again.data?.status === "COMPLETED") {
         claimed = null;
-        return sendJson(res, 200, summary(again.data));
+        return sendJson(res, 200, summary(orderWithDetails(again.data, existing.data)));
       }
     }
     console.error("capture failed", result.status, result.data?.name, issue);
