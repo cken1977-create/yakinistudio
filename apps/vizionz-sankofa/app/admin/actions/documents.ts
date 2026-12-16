@@ -6,7 +6,8 @@
 // statements, grants). Wave 3.3 will hook auto-fire processing here.
 
 import { revalidatePath } from 'next/cache'
-import { requireOperator } from '@/lib/supabase/auth'
+import { requireOperator, getAccessRole } from '@/lib/supabase/auth'
+import { canManageLibrary } from '@/lib/documents/access'
 import { createClient } from '@/lib/supabase/server'
 import { after } from 'next/server'
 import { processDocument } from '@/lib/processing/pipeline'
@@ -26,10 +27,21 @@ import { LIBRARY_DOCUMENT_BUCKET } from '@/lib/documents/files'
 // This action takes the metadata + completed storage_path and inserts
 // the vs_documents row. Returns per-file results.
 
+// Same people as the database rules: executives and operators by access role.
+// requireOperator() already lets principals through; this also refuses an
+// account whose access role is case manager or read-only leadership.
+async function requireLibraryManager() {
+  const user = await requireOperator()
+  if (!canManageLibrary(getAccessRole(user))) {
+    throw new Error('Only executives and operators can use the Document Library.')
+  }
+  return user
+}
+
 export async function registerUploadedDocuments(
   inputs: UploadDocumentInput[]
 ): Promise<UploadResult[]> {
-  const user = await requireOperator()
+  const user = await requireLibraryManager()
   const supabase = await createClient()
 
   const results: UploadResult[] = []
@@ -122,7 +134,7 @@ export async function registerUploadedDocuments(
 export async function generateUploadPath(
   fileName: string
 ): Promise<{ ok: true; path: string } | { ok: false; error: string }> {
-  const user = await requireOperator()
+  const user = await requireLibraryManager()
 
   // Sanitize filename — keep only safe chars
   const safeName = fileName
@@ -143,7 +155,7 @@ export async function updateDocumentMetadata(
   documentId: string,
   updates: UpdateDocumentInput
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  await requireOperator()
+  await requireLibraryManager()
   const supabase = await createClient()
 
   const patch: Record<string, unknown> = {}
@@ -181,7 +193,7 @@ export async function updateDocumentMetadata(
 export async function deleteDocument(
   documentId: string
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  await requireOperator()
+  await requireLibraryManager()
   const supabase = await createClient()
 
   // Fetch storage_path first so we can delete the file too
