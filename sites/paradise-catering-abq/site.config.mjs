@@ -73,6 +73,28 @@ export const PLATES_ORDER_URL = "";
 export const BOWLS_ORDER_URL = "";
 export const ADDONS_ORDER_URL = "";
 
+/**
+ * PayPal checkout link for each menu item. Leave "" until the link exists.
+ * An empty link makes that item's button open a text message to PHONE_E164.
+ * A filled link opens PayPal checkout in a new tab, with a text option under it.
+ */
+export const CHICKEN_PLATE_ORDER_URL = "";
+export const SALMON_PLATE_ORDER_URL = "";
+export const GREEN_CHILE_BOWL_ORDER_URL = "";
+export const JERK_BOWL_ORDER_URL = "";
+export const BLUEBERRY_LEMONADE_ORDER_URL = "";
+export const STRAWBERRY_LEMONADE_ORDER_URL = "";
+export const MANGO_LEMONADE_ORDER_URL = "";
+export const SWEET_TEA_ORDER_URL = "";
+export const DESSERT_CUP_ORDER_URL = "";
+
+/**
+ * Customer contact email.
+ * Leave "" and no email shows anywhere. Fill it in and it appears in the
+ * order section and the footer as a mailto link.
+ */
+export const CONTACT_EMAIL = "";
+
 /** Facebook page. */
 export const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61597364224626";
 

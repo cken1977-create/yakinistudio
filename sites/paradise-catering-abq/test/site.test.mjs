@@ -54,7 +54,7 @@ function section(html, id) {
 }
 
 function card(html, id) {
-  const match = html.match(new RegExp(`<div class="order-card" id="${id}">[\\s\\S]*?</div>`));
+  const match = html.match(new RegExp(`<div class="order-card" id="${id}">[\\s\\S]*?(?=<div class="order-card"|</div>\\s*</div>\\s*<p class="always")`));
   assert.ok(match, `missing card ${id}`);
   return match[0];
 }
@@ -80,7 +80,7 @@ function assertDefaultPage(html) {
   assert.doesNotMatch(html, /paypal/i);
   assertNoVendors(html);
 
-  assert.equal(html.match(/\$25/g)?.length, 6);
+  assert.equal(html.match(/\$25/g)?.length, 8);
   assert.equal(section(html, "plates").match(/\$25/g)?.length, 2);
   const marquee = html.match(/<div class="marquee">[\s\S]*?<\/ul>\s*<\/div>\s*<\/div>/)?.[0] ?? "";
   assert.equal(marquee.match(/\$25/g)?.length, 4);
@@ -209,9 +209,17 @@ function assertDefaultPage(html) {
     assert.doesNotMatch(block, /Pay securely with PayPal/);
     assert.doesNotMatch(block, /target="_blank"/);
   }
-  assert.match(card(html, "order-plates"), />Order Now</);
-  assert.match(card(html, "order-bowls"), />Order a Bowl</);
-  assert.match(card(html, "order-addons"), />Add extras</);
+  // Each menu item now has its own order button (per-item PayPal checkout, Dec 15 2026).
+  assert.match(card(html, "order-plates"), />Order Bayou Stuffed Chicken</);
+  assert.match(card(html, "order-plates"), />Order Jerk Honey Butter Glazed Salmon</);
+  assert.match(card(html, "order-bowls"), />Order Green Chile Lemon Pepper Bowl</);
+  assert.match(card(html, "order-bowls"), />Order Jerk Chicken Bowl</);
+  for (const label of ["Blueberry Lemonade", "Strawberry Lemonade", "Mango Lemonade", "Sweet Tea", "Dessert Cup"]) {
+    assert.ok(card(html, "order-addons").includes(">Order " + label + "<"), label);
+  }
+  assert.equal((html.match(/<div class="checkout">/g) || []).length, 18);
+  assert.doesNotMatch(html, /mailto:/);
+  assert.doesNotMatch(html, /class="contact-email"/);
   const order = section(html, "order");
   assert.match(order, /Or call or text \(505\) 750-9202/);
   assert.match(order, /href="tel:\+15057509202"/);
@@ -254,11 +262,17 @@ test("built page, indexing flag, and payment-link switches", async () => {
     assert.equal(dated.match(/Coming soon/g)?.length, 2);
 
     const cases = [
-      ["PLATES_ORDER_URL", "order-plates", "https://example.com/plates"],
-      ["BOWLS_ORDER_URL", "order-bowls", "https://example.com/bowls"],
-      ["ADDONS_ORDER_URL", "order-addons", "https://example.com/addons"],
+      ["CHICKEN_PLATE_ORDER_URL", "https://example.com/chicken"],
+      ["SALMON_PLATE_ORDER_URL", "https://example.com/salmon"],
+      ["GREEN_CHILE_BOWL_ORDER_URL", "https://example.com/green-chile"],
+      ["JERK_BOWL_ORDER_URL", "https://example.com/jerk-bowl"],
+      ["BLUEBERRY_LEMONADE_ORDER_URL", "https://example.com/blueberry"],
+      ["STRAWBERRY_LEMONADE_ORDER_URL", "https://example.com/strawberry"],
+      ["MANGO_LEMONADE_ORDER_URL", "https://example.com/mango"],
+      ["SWEET_TEA_ORDER_URL", "https://example.com/sweet-tea"],
+      ["DESSERT_CUP_ORDER_URL", "https://example.com/dessert"],
     ];
-    for (const [key, id, sample] of cases) {
+    for (const [key, sample] of cases) {
       const replaced = original.replace(
         `export const ${key} = "";`,
         `export const ${key} = "${sample}";`,
@@ -267,21 +281,21 @@ test("built page, indexing flag, and payment-link switches", async () => {
       await writeFile(configPath, replaced);
       await runBuild();
       const next = await readFile(indexPath, "utf8");
-      const block = card(next, id);
-      assert.match(block, new RegExp(`href="${sample.replace(/\//g, "\\/")}"`));
-      assert.match(block, /target="_blank"/);
-      assert.match(block, /rel="noopener noreferrer"/);
-      assert.match(block, /Pay securely with PayPal/);
-      assert.doesNotMatch(block, /Text us your order and we&#39;ll confirm/);
-      assert.equal(next.match(/Pay securely with PayPal/g)?.length, 1);
-      const others = cases.filter((row) => row[1] !== id);
-      for (const [, otherId] of others) {
-        const other = card(next, otherId);
-        assert.match(other, /href="sms:\+15057509202\?&amp;body=/);
-        assert.match(other, /Text us your order and we&#39;ll confirm/);
-      }
+      const esc = sample.replace(/\//g, "\\/");
+      const links = next.match(new RegExp(`<a class="btn btn-buy" href="${esc}" target="_blank" rel="noopener noreferrer" aria-label="Order [^"]+ with PayPal">Order with PayPal</a>`, "g")) || [];
+      assert.equal(links.length, 2, key);
+      assert.equal(next.match(/Order with PayPal/g)?.length, 2, key);
+      assert.equal(next.match(/class="checkout-alt">or text <a href="sms:\+15057509202/g)?.length, 2, key);
+      assert.equal(next.match(/href="sms:\+15057509202\?&amp;body=/g)?.length >= 16, true, key);
       assert.match(section(next, "order"), /Or call or text \(505\) 750-9202/);
     }
+
+    const emailed = original.replace(`export const CONTACT_EMAIL = "";`, `export const CONTACT_EMAIL = "orders@example.com";`);
+    assert.notEqual(emailed, original);
+    await writeFile(configPath, emailed);
+    await runBuild();
+    const withEmail = await readFile(indexPath, "utf8");
+    assert.equal(withEmail.match(/href="mailto:orders@example\.com"/g)?.length, 2);
   } finally {
     await writeFile(configPath, original);
     await runBuild();

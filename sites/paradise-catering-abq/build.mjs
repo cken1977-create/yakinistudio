@@ -22,6 +22,16 @@ export function valuesFrom(mod) {
     PLATES_ORDER_URL: mod.PLATES_ORDER_URL,
     BOWLS_ORDER_URL: mod.BOWLS_ORDER_URL,
     ADDONS_ORDER_URL: mod.ADDONS_ORDER_URL,
+    CONTACT_EMAIL: mod.CONTACT_EMAIL,
+    CHICKEN_PLATE_ORDER_URL: mod.CHICKEN_PLATE_ORDER_URL,
+    SALMON_PLATE_ORDER_URL: mod.SALMON_PLATE_ORDER_URL,
+    GREEN_CHILE_BOWL_ORDER_URL: mod.GREEN_CHILE_BOWL_ORDER_URL,
+    JERK_BOWL_ORDER_URL: mod.JERK_BOWL_ORDER_URL,
+    BLUEBERRY_LEMONADE_ORDER_URL: mod.BLUEBERRY_LEMONADE_ORDER_URL,
+    STRAWBERRY_LEMONADE_ORDER_URL: mod.STRAWBERRY_LEMONADE_ORDER_URL,
+    MANGO_LEMONADE_ORDER_URL: mod.MANGO_LEMONADE_ORDER_URL,
+    SWEET_TEA_ORDER_URL: mod.SWEET_TEA_ORDER_URL,
+    DESSERT_CUP_ORDER_URL: mod.DESSERT_CUP_ORDER_URL,
     FACEBOOK_URL: mod.FACEBOOK_URL,
     INDEXABLE: mod.INDEXABLE,
     SMS_GENERAL: mod.SMS_GENERAL,
@@ -78,6 +88,12 @@ function orderAction(cfg, url, smsBody) {
     help: "Text us your order and we'll confirm",
   };
 }
+
+const ITEM_URL_KEYS = [
+  "CHICKEN_PLATE_ORDER_URL", "SALMON_PLATE_ORDER_URL", "GREEN_CHILE_BOWL_ORDER_URL", "JERK_BOWL_ORDER_URL",
+  "BLUEBERRY_LEMONADE_ORDER_URL", "STRAWBERRY_LEMONADE_ORDER_URL", "MANGO_LEMONADE_ORDER_URL",
+  "SWEET_TEA_ORDER_URL", "DESSERT_CUP_ORDER_URL",
+];
 
 const DESCRIPTION =
   "Paradise Catering ABQ. Smoked and fire-grilled plates and bowls for pickup in Albuquerque. Call or text (505) 750-9202.";
@@ -139,6 +155,32 @@ function choiceBase() {
           </div>`;
 }
 
+// Per-item PayPal checkout. An empty link falls back to a text message to the business phone.
+function paypalUrl(url) {
+  return blank(url) ? "" : String(url).trim();
+}
+
+function itemCheckout(cfg, url, smsBody, label) {
+  const link = paypalUrl(url);
+  const sms = escapeHtml(smsHref(cfg.PHONE_E164, smsBody));
+  const name = escapeHtml(label);
+  if (!link) {
+    return `<div class="checkout">
+                <a class="btn btn-buy" href="${sms}" aria-label="Order ${name} by text">Order ${name}</a>
+              </div>`;
+  }
+  return `<div class="checkout">
+                <a class="btn btn-buy" href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" aria-label="Order ${name} with PayPal">Order with PayPal</a>
+                <p class="checkout-alt">or text <a href="${sms}">${escapeHtml(cfg.PHONE_DISPLAY)}</a></p>
+              </div>`;
+}
+
+function contactEmail(cfg) {
+  if (blank(cfg.CONTACT_EMAIL)) return "";
+  const email = escapeHtml(String(cfg.CONTACT_EMAIL).trim());
+  return `<a class="contact-email" href="mailto:${email}">${email}</a>`;
+}
+
 function phonePair(cfg, smsBody) {
   const tel = escapeHtml(`tel:${cfg.PHONE_E164}`);
   const sms = escapeHtml(smsHref(cfg.PHONE_E164, smsBody));
@@ -152,6 +194,7 @@ function phonePair(cfg, smsBody) {
 export function renderPage(cfg) {
   const phone = escapeHtml(cfg.PHONE_DISPLAY);
   const tel = escapeHtml(`tel:${cfg.PHONE_E164}`);
+  const anyCheckout = ITEM_URL_KEYS.some((k) => paypalUrl(cfg[k]));
   const plates = orderAction(cfg, cfg.PLATES_ORDER_URL, cfg.SMS_PLATES);
   const bowls = orderAction(cfg, cfg.BOWLS_ORDER_URL, cfg.SMS_BOWLS);
   const addons = orderAction(cfg, cfg.ADDONS_ORDER_URL, cfg.SMS_ADDONS);
@@ -637,6 +680,18 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
         font-weight: 700;
       }
       .btn:hover { box-shadow: inset 0 -5px 0 var(--gold); }
+      .order-card .checkout { margin: 8px 0 14px; }
+      .order-item { margin: 14px 0 0; font-family: var(--display); font-size: 1.45rem; line-height: 1.1; }
+      .order-item span { color: var(--gold); margin-left: 6px; }
+      .checkout { margin-top: 18px; display: grid; gap: 6px; justify-items: start; }
+      .btn-buy { width: auto; min-width: min(100%, 260px); min-height: 52px; padding: 12px 26px; }
+      .checkout-alt { margin: 0; font-size: 1rem; color: #d9c9b4; }
+      .checkout-alt a { color: var(--cream); text-underline-offset: 3px; }
+      .addon-list li .checkout { margin-top: 12px; }
+      .addon-sub { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 14px; }
+      .addon-sub li { border: 0; padding: 0; }
+      .addon-flavor { margin: 0; }
+      .contact-email { overflow-wrap: anywhere; }
       .btn-line {
         background: transparent;
         color: var(--cream);
@@ -1045,6 +1100,7 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
                   <p class="price">${price}</p>
                 </div>
                 <p class="desc">Stuffed with alligator, andouille, cream cheese &amp; jalapeños, served over garlic mashed potatoes.</p>
+                ${itemCheckout(cfg, cfg.CHICKEN_PLATE_ORDER_URL, "Hi, I'd like to preorder the Bayou Stuffed Chicken plate from Paradise Catering ABQ", "Bayou Stuffed Chicken")}
               </div>
             </article>
             <article class="card">
@@ -1058,6 +1114,7 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
                   <p class="price">${price}</p>
                 </div>
                 <p class="desc">With blackened shrimp, served over turmeric basil rice.</p>
+                ${itemCheckout(cfg, cfg.SALMON_PLATE_ORDER_URL, "Hi, I'd like to preorder the Jerk Honey Butter Glazed Salmon plate from Paradise Catering ABQ", "Jerk Honey Butter Glazed Salmon")}
               </div>
             </article>
           </div>
@@ -1093,6 +1150,7 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
                   <p class="price">${bowlPrice}</p>
                 </div>
                 ${choiceBase()}
+                ${itemCheckout(cfg, cfg.GREEN_CHILE_BOWL_ORDER_URL, "Hi, I'd like to preorder the Green Chile Lemon Pepper Bowl from Paradise Catering ABQ", "Green Chile Lemon Pepper Bowl")}
               </div>
             </article>
             <article class="card">
@@ -1106,6 +1164,7 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
                   <p class="price">${bowlPrice}</p>
                 </div>
                 ${choiceBase()}
+                ${itemCheckout(cfg, cfg.JERK_BOWL_ORDER_URL, "Hi, I'd like to preorder the Jerk Chicken Bowl from Paradise Catering ABQ", "Jerk Chicken Bowl")}
               </div>
             </article>
           </div>
@@ -1132,9 +1191,19 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
           <div class="bar" aria-hidden="true"></div>
           <p class="lede">${addonPrice} each.</p>
           <ul class="addon-list">
-            <li>Fresh-squeezed specialty lemonade — Blueberry, Strawberry, Mango</li>
-            <li>Sweet tea</li>
-            <li>Extra dessert cup — Peach cobbler pudding or Lemon pound cake pudding with blueberries</li>
+            <li>Fresh-squeezed specialty lemonade — Blueberry, Strawberry, Mango
+              <ul class="addon-sub">
+                <li><p class="addon-flavor">Blueberry lemonade</p>${itemCheckout(cfg, cfg.BLUEBERRY_LEMONADE_ORDER_URL, "Hi, I'd like to add a blueberry lemonade from Paradise Catering ABQ", "Blueberry Lemonade")}</li>
+                <li><p class="addon-flavor">Strawberry lemonade</p>${itemCheckout(cfg, cfg.STRAWBERRY_LEMONADE_ORDER_URL, "Hi, I'd like to add a strawberry lemonade from Paradise Catering ABQ", "Strawberry Lemonade")}</li>
+                <li><p class="addon-flavor">Mango lemonade</p>${itemCheckout(cfg, cfg.MANGO_LEMONADE_ORDER_URL, "Hi, I'd like to add a mango lemonade from Paradise Catering ABQ", "Mango Lemonade")}</li>
+              </ul>
+            </li>
+            <li>Sweet tea
+              ${itemCheckout(cfg, cfg.SWEET_TEA_ORDER_URL, "Hi, I'd like to add a sweet tea from Paradise Catering ABQ", "Sweet Tea")}
+            </li>
+            <li>Extra dessert cup — Peach cobbler pudding or Lemon pound cake pudding with blueberries
+              ${itemCheckout(cfg, cfg.DESSERT_CUP_ORDER_URL, "Hi, I'd like to add a dessert cup from Paradise Catering ABQ", "Dessert Cup")}
+            </li>
           </ul>
         </div>
       </section>
@@ -1166,22 +1235,38 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
           <div class="order-grid">
             <div class="order-card" id="order-plates">
               <h3>Plates</h3>
-              <a class="btn" href="${escapeHtml(plates.href)}"${plates.extra}>Order Now</a>
-              <p class="help">${escapeHtml(plates.help)}</p>
+              <p class="order-item">Bayou Stuffed Chicken <span>${price}</span></p>
+               ${itemCheckout(cfg, cfg.CHICKEN_PLATE_ORDER_URL, "Hi, I'd like to preorder the Bayou Stuffed Chicken plate from Paradise Catering ABQ", "Bayou Stuffed Chicken")}
+               <p class="order-item">Jerk Honey Butter Glazed Salmon <span>${price}</span></p>
+               ${itemCheckout(cfg, cfg.SALMON_PLATE_ORDER_URL, "Hi, I'd like to preorder the Jerk Honey Butter Glazed Salmon plate from Paradise Catering ABQ", "Jerk Honey Butter Glazed Salmon")}
+              ${anyCheckout ? "" : `<p class="help">${escapeHtml(plates.help)}</p>`}
             </div>
             <div class="order-card" id="order-bowls">
               <h3>Bowls</h3>
-              <a class="btn" href="${escapeHtml(bowls.href)}"${bowls.extra}>Order a Bowl</a>
-              <p class="help">${escapeHtml(bowls.help)}</p>
+              <p class="order-item">Green Chile Lemon Pepper Bowl <span>${bowlPrice}</span></p>
+               ${itemCheckout(cfg, cfg.GREEN_CHILE_BOWL_ORDER_URL, "Hi, I'd like to preorder the Green Chile Lemon Pepper Bowl from Paradise Catering ABQ", "Green Chile Lemon Pepper Bowl")}
+               <p class="order-item">Jerk Chicken Bowl <span>${bowlPrice}</span></p>
+               ${itemCheckout(cfg, cfg.JERK_BOWL_ORDER_URL, "Hi, I'd like to preorder the Jerk Chicken Bowl from Paradise Catering ABQ", "Jerk Chicken Bowl")}
+              ${anyCheckout ? "" : `<p class="help">${escapeHtml(bowls.help)}</p>`}
             </div>
             <div class="order-card" id="order-addons">
               <h3>Extras</h3>
-              <a class="btn" href="${escapeHtml(addons.href)}"${addons.extra}>Add extras</a>
-              <p class="help">${escapeHtml(addons.help)}</p>
+              <p class="order-item">Blueberry lemonade <span>${addonPrice}</span></p>
+               ${itemCheckout(cfg, cfg.BLUEBERRY_LEMONADE_ORDER_URL, "Hi, I'd like to add a blueberry lemonade from Paradise Catering ABQ", "Blueberry Lemonade")}
+               <p class="order-item">Strawberry lemonade <span>${addonPrice}</span></p>
+               ${itemCheckout(cfg, cfg.STRAWBERRY_LEMONADE_ORDER_URL, "Hi, I'd like to add a strawberry lemonade from Paradise Catering ABQ", "Strawberry Lemonade")}
+               <p class="order-item">Mango lemonade <span>${addonPrice}</span></p>
+               ${itemCheckout(cfg, cfg.MANGO_LEMONADE_ORDER_URL, "Hi, I'd like to add a mango lemonade from Paradise Catering ABQ", "Mango Lemonade")}
+               <p class="order-item">Sweet tea <span>${addonPrice}</span></p>
+               ${itemCheckout(cfg, cfg.SWEET_TEA_ORDER_URL, "Hi, I'd like to add a sweet tea from Paradise Catering ABQ", "Sweet Tea")}
+               <p class="order-item">Dessert cup <span>${addonPrice}</span></p>
+               ${itemCheckout(cfg, cfg.DESSERT_CUP_ORDER_URL, "Hi, I'd like to add a dessert cup from Paradise Catering ABQ", "Dessert Cup")}
+              ${anyCheckout ? "" : `<p class="help">${escapeHtml(addons.help)}</p>`}
             </div>
           </div>
           <p class="always">Or call or text ${phone}</p>
           ${phonePair(cfg, cfg.SMS_GENERAL)}
+          ${contactEmail(cfg) ? `<p class="always contact-line">Email ${contactEmail(cfg)}</p>` : ""}
         </div>
       </section>
 
@@ -1267,6 +1352,7 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
       <div class="wrap">
         <a href="${escapeHtml(cfg.FACEBOOK_URL)}" target="_blank" rel="noopener noreferrer">Facebook</a>
         <a href="${tel}">${phone}</a>
+        ${contactEmail(cfg)}
         <p class="fine">Albuquerque, NM</p>
         <p class="fine">© Paradise Catering ABQ</p>
       </div>
