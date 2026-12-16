@@ -9,11 +9,12 @@
 //     after each successful upload row insert)
 //   - The Retry button in DocumentRow.tsx (when status='error')
 //
-// Auth: requireOperator(). Non-operators get 403.
+// Auth: signed-in executives and operators (access role). Everyone else gets 403.
 
 import { NextResponse } from 'next/server'
 import { after } from 'next/server'
-import { requireOperator } from '@/lib/supabase/auth'
+import { getCurrentOperator, getAccessRole } from '@/lib/supabase/auth'
+import { canManageLibrary } from '@/lib/documents/access'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { processDocument } from '@/lib/processing/pipeline'
 
@@ -25,11 +26,10 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   // 1. Auth gate.
-  try {
-    await requireOperator()
-  } catch {
+  const user = await getCurrentOperator()
+  if (!user || !canManageLibrary(getAccessRole(user))) {
     return NextResponse.json(
-      { error: 'Operator role required.' },
+      { error: 'Executive or operator role required.' },
       { status: 403 }
     )
   }

@@ -17,6 +17,7 @@ import {
 import { formatDateValue, formatDateTimeValue } from '@/lib/format/datetime'
 import { createClient } from '@/lib/supabase/client'
 import { LIBRARY_DOCUMENT_BUCKET } from '@/lib/documents/files'
+import { canProcessStatus } from '@/lib/documents/access'
 
 type DocumentRecord = {
   id: string
@@ -71,9 +72,12 @@ function formatTimestamp(iso: string): string {
 export function DocumentRow({
   document: doc,
   uploaderName,
+  canProcess = false,
 }: {
   document: DocumentRecord
   uploaderName: string
+  /** True when the signed-in person may send documents for processing. */
+  canProcess?: boolean
 }) {
   const [expanded, setExpanded] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -228,6 +232,43 @@ export function DocumentRow({
       </button>
 
       {/* Expanded panel */}
+      {canProcess && doc.processing_status === 'pending' && (
+        <div style={{ padding: '0 16px 12px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <span style={{ fontSize: '13px', color: 'rgba(10, 10, 10, 0.65)' }}>
+            Waiting to be prepared so Kupenda can read it.
+          </span>
+          <button
+            type="button"
+            disabled={isRetrying}
+            onClick={() => {
+              startRetry(async () => {
+                try {
+                  await fetch(`/api/admin/documents/${doc.id}/process`, { method: 'POST' })
+                  router.refresh()
+                } catch (err) {
+                  console.error('Processing failed:', err)
+                }
+              })
+            }}
+            style={{
+              padding: '6px 12px',
+              background: '#0A0A0A',
+              color: '#FFFFFF',
+              border: '1px solid #0A0A0A',
+              borderRadius: '2px',
+              fontSize: '11px',
+              fontWeight: 600,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              cursor: isRetrying ? 'wait' : 'pointer',
+              opacity: isRetrying ? 0.6 : 1,
+            }}
+          >
+            {isRetrying ? 'Starting…' : 'Process now'}
+          </button>
+        </div>
+      )}
+
       {expanded && (
         <div
           style={{
@@ -298,7 +339,7 @@ export function DocumentRow({
                 </div>
               )}
 
-              {doc.processing_status === 'error' && doc.processing_error && (
+              {canProcess && doc.processing_status === 'error' && doc.processing_error && (
                 <div
                   style={{
                     padding: '10px 14px',

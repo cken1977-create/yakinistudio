@@ -4,7 +4,8 @@
 // Wave 3.3 will surface processing status here; Wave 3.4 adds chat.
 
 import Link from 'next/link'
-import { requireOperator } from '@/lib/supabase/auth'
+import { requireOperator, getAccessRole } from '@/lib/supabase/auth'
+import { canManageLibrary } from '@/lib/documents/access'
 import { createClient } from '@/lib/supabase/server'
 import { DOCUMENT_CATEGORY_LABELS, type DocumentCategory } from './types'
 import { DocumentRow } from './DocumentRow'
@@ -47,7 +48,8 @@ export default async function DocumentsPage({
 }: {
   searchParams: Promise<{ category?: string; sort?: string }>
 }) {
-  await requireOperator()
+  const user = await requireOperator()
+  const canProcess = canManageLibrary(getAccessRole(user))
   const supabase = await createClient()
   const params = await searchParams
 
@@ -323,6 +325,7 @@ export default async function DocumentsPage({
             const uploader = uploaderMap.get(doc.uploaded_by)
             return (
               <DocumentRow
+                canProcess={canProcess}
                 key={doc.id}
                 document={doc as DocumentRecord}
                 uploaderName={
