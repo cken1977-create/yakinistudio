@@ -66,7 +66,7 @@ const DESCRIPTION =
   "Paradise Catering ABQ. Smoked and fire-grilled plates and bowls for pickup in Albuquerque. Call to order: (505) 895-9558.";
 
 const ORDER_NOTICE =
-  "Pickup only, no delivery · Pickup Friday, Saturday or Sunday · Order by Thursday 5:00 PM MST";
+  "Pickup only, no delivery · Pickup Friday, Saturday or Sunday, 3:00–5:00 PM · 900 Valencia Dr SE, Albuquerque · Order by Thursday 5:00 PM MST";
 
 function orderNotice() {
   return `<p class="order-notice">${escapeHtml(ORDER_NOTICE)}</p>`;

@@ -255,7 +255,7 @@
 
   function render() {
     if (state.view === "confirm" && state.confirmation) return renderConfirm();
-    var html = '<p class="cart-note">Pickup only · Friday, Saturday or Sunday · Orders close Thursday 5:00 PM MST</p>';
+    var html = '<p class="cart-note">Pickup only · Friday, Saturday or Sunday, 3:00–5:00 PM · 900 Valencia Dr SE, Albuquerque · Orders close Thursday 5:00 PM MST</p>';
     html += linesHtml();
     if (state.lines.length) {
       html += '<div class="cart-totals"><div class="cart-total-row"><span>Total</span><b id="cart-total">' + money(total()) + '</b></div></div>';
@@ -421,7 +421,7 @@
       (d.pickup ? '<p>' + esc(d.pickup) + '</p>' : "") +
       (items ? '<ul>' + items + '</ul>' : "") +
       (d.total ? '<p>Paid: <b>$' + esc(d.total) + '</b></p>' : "") +
-      '<p>We\'ll text you to confirm your pickup time and place. Questions? Call to order: <a href="tel:+15058959558">(505) 895-9558</a>.</p>' +
+      '<p>Pickup is Friday, Saturday or Sunday, 3:00–5:00 PM, at 900 Valencia Dr SE, Albuquerque. Questions? Call to order: <a href="tel:+15058959558">(505) 895-9558</a>.</p>' +
       '<button type="button" class="btn" id="confirm-done" style="border:0;cursor:pointer">Done</button></div>';
     var done = body.querySelector("#confirm-done");
     if (done) done.addEventListener("click", function () { state.confirmation = null; state.view = "cart"; closeCart(); });

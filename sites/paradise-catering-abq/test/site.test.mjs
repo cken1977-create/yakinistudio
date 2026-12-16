@@ -88,10 +88,13 @@ function assertDefaultPage(html) {
   assert.match(marquee, /Bayou Stuffed Chicken/);
   assert.match(marquee, /Green Chile Lemon Pepper Bowl/);
   assert.equal(marquee.match(/aria-hidden="true"/g)?.length, 1);
-  assert.equal(html.match(/Coming soon/g)?.length, 2);
+  // Pickup time and place (3:00-5:00 PM, 900 Valencia Dr SE) and the Thursday 5 PM MST order-by are now filled in (Clarence, Dec 16 11:27 AM), so nothing shows "Coming soon".
+  assert.equal(html.match(/Coming soon/g)?.length ?? 0, 0);
+  assert.match(html, /Pickup time &amp; place<\/p>\s*<p class="v">3:00–5:00 PM · 900 Valencia Dr SE, Albuquerque<\/p>/);
+  assert.match(html, /Order by<\/p>\s*<p class="v">Thursday 5:00 PM MST<\/p>/);
   assert.match(html, /Friday \/ Saturday \/ Sunday/);
   assert.equal(
-    html.split("Pickup only, no delivery · Pickup Friday, Saturday or Sunday · Order by Thursday 5:00 PM MST").length - 1,
+    html.split("Pickup only, no delivery · Pickup Friday, Saturday or Sunday, 3:00–5:00 PM · 900 Valencia Dr SE, Albuquerque · Order by Thursday 5:00 PM MST").length - 1,
     2,
   );
   assert.match(html, /\$15/);
@@ -612,4 +615,16 @@ test("Made with these hands shows every photo whole in a masonry layout, with no
   }
   // Video tiles keep the 9c5b3e4 behavior.
   assert.equal((sec.match(/<video muted loop playsinline preload="none"/g) || []).length, 3);
+});
+
+test("pickup time and place appear in the notices, pickup tiles, and cart", async () => {
+  await runBuild();
+  const html = await readFile(indexPath, "utf8");
+  const cart = await readFile(join(root, "public", "cart.js"), "utf8");
+  assert.equal(html.split("3:00–5:00 PM · 900 Valencia Dr SE, Albuquerque").length - 1, 3, "hero notice, pickup tile, order notice");
+  assert.ok(html.includes("Friday / Saturday / Sunday"), "Friday-Sunday stays");
+  assert.ok(cart.includes("Pickup only · Friday, Saturday or Sunday, 3:00–5:00 PM · 900 Valencia Dr SE, Albuquerque · Orders close Thursday 5:00 PM MST"));
+  assert.ok(cart.includes("Pickup is Friday, Saturday or Sunday, 3:00–5:00 PM, at 900 Valencia Dr SE, Albuquerque."));
+  assert.doesNotMatch(cart, /text you/i);
+  assert.doesNotMatch(html, /Coming soon/);
 });

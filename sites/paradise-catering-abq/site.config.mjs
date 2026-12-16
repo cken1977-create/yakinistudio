@@ -23,13 +23,13 @@ export const PICKUP_DATE = "Friday / Saturday / Sunday";
  * Pickup time and place.
  * null or "" shows "Coming soon".
  */
-export const PICKUP_TIME_PLACE = null;
+export const PICKUP_TIME_PLACE = "3:00–5:00 PM · 900 Valencia Dr SE, Albuquerque";
 
 /**
  * Order-by deadline.
  * null or "" shows "Coming soon".
  */
-export const ORDER_BY = null;
+export const ORDER_BY = "Thursday 5:00 PM MST";
 
 /**
  * Price for both plates. There is one size.
