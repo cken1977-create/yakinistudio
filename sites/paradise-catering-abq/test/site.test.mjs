@@ -314,3 +314,24 @@ test("hero media files are web sized and the script honors reduced motion and Sa
   assert.match(script, /classList\.add\("still"\)/);
   assert.match(script, /video\.muted = true/);
 });
+
+test("sweet tea shows $2 everywhere and the other add-ons stay $4", async () => {
+  await runBuild();
+  const html = await readFile(indexPath, "utf8");
+  const addons = section(html, "addons");
+  assert.match(addons, /Lemonades &amp; dessert cups \$4 · Sweet tea \$2/);
+  assert.doesNotMatch(addons, /\$4 each/);
+  const tea = addons.split('<h3>Sweet tea</h3>')[1]?.split("</article>")[0] ?? "";
+  assert.match(tea, /<p class="price">\$2<\/p>/);
+  for (const name of ["Blueberry lemonade", "Strawberry lemonade", "Mango lemonade"]) {
+    const c = addons.split("<h3>" + name + "</h3>")[1]?.split("</article>")[0] ?? "";
+    assert.match(c, /<p class="price">\$4<\/p>/, name);
+  }
+  assert.match(addons, /<h3>Extra dessert cup<\/h3>\s*<p class="price">\$4<\/p>/);
+  assert.match(card(html, "order-addons"), /Sweet tea <span>\$2<\/span>/);
+  assert.match(card(html, "order-addons"), /Blueberry lemonade <span>\$4<\/span>/);
+  const marquee = html.match(/<div class="marquee">[\s\S]*?<\/ul>\s*<\/div>\s*<\/div>/)?.[0] ?? "";
+  assert.equal(marquee.match(/Sweet tea<\/b> <i>\$2<\/i>/g)?.length, 2);
+  const cart = await readFile(join(root, "public", "cart.js"), "utf8");
+  assert.match(cart, /"sweet-tea": \{ name: "Sweet tea", kind: "tea", price: 2 \}/);
+});

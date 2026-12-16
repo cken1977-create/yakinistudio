@@ -23,7 +23,7 @@
     "blueberry-lemonade": { name: "Blueberry lemonade", kind: "lemonade", price: 4 },
     "strawberry-lemonade": { name: "Strawberry lemonade", kind: "lemonade", price: 4 },
     "mango-lemonade": { name: "Mango lemonade", kind: "lemonade", price: 4 },
-    "sweet-tea": { name: "Sweet tea", kind: "tea", price: 4 },
+    "sweet-tea": { name: "Sweet tea", kind: "tea", price: 2 },
     "dessert-cup": { name: "Dessert cup", kind: "dessert", price: 4 }
   };
   var DRINKS = [

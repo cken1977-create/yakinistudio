@@ -19,6 +19,7 @@ export function valuesFrom(mod) {
     PLATE_PRICE: mod.PLATE_PRICE,
     BOWL_PRICE: mod.BOWL_PRICE,
     ADDON_PRICE: mod.ADDON_PRICE,
+    SWEET_TEA_PRICE: mod.SWEET_TEA_PRICE,
     CONTACT_EMAIL: mod.CONTACT_EMAIL,
     FACEBOOK_URL: mod.FACEBOOK_URL,
     INDEXABLE: mod.INDEXABLE,
@@ -96,6 +97,7 @@ function marqueeGroup(cfg, hidden) {
     ["Green Chile Lemon Pepper Bowl", cfg.BOWL_PRICE],
     ["Jerk Chicken Bowl", cfg.BOWL_PRICE],
     ["Dessert cup", cfg.ADDON_PRICE],
+    ["Sweet tea", cfg.SWEET_TEA_PRICE],
   ];
   const lis = items
     .map(([name, p]) => `<li><b>${escapeHtml(name)}</b>${blank(p) ? "" : ` <i>${escapeHtml(p)}</i>`}</li>`)
@@ -208,6 +210,7 @@ export function renderPage(cfg) {
   const price = escapeHtml(platePrice(cfg.PLATE_PRICE));
   const bowlPrice = escapeHtml(cfg.BOWL_PRICE);
   const addonPrice = escapeHtml(cfg.ADDON_PRICE);
+  const sweetTeaPrice = escapeHtml(cfg.SWEET_TEA_PRICE);
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -1420,13 +1423,13 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
         <div class="wrap">
           <h2>Add-ons</h2>
           <div class="bar" aria-hidden="true"></div>
-          <p class="lede">${addonPrice} each.</p>
+          <p class="lede">Lemonades &amp; dessert cups ${addonPrice} · Sweet tea ${sweetTeaPrice}</p>
           <p class="addon-group">Fresh-squeezed specialty lemonade — Blueberry, Strawberry, Mango</p>
           <div class="cards addon-cards">
             ${addonCard("drink-blueberry-lemonade", "Blueberry lemonade", addonPrice, itemCheckout(cfg, "blueberry-lemonade", "Hi, I'd like to add a blueberry lemonade from Paradise Catering ABQ"))}
             ${addonCard("drink-strawberry-lemonade", "Strawberry lemonade", addonPrice, itemCheckout(cfg, "strawberry-lemonade", "Hi, I'd like to add a strawberry lemonade from Paradise Catering ABQ"))}
             ${addonCard("drink-mango-lemonade", "Mango lemonade", addonPrice, itemCheckout(cfg, "mango-lemonade", "Hi, I'd like to add a mango lemonade from Paradise Catering ABQ"))}
-            ${addonCard("drink-sweet-tea", "Sweet tea", addonPrice, itemCheckout(cfg, "sweet-tea", "Hi, I'd like to add a sweet tea from Paradise Catering ABQ"))}
+            ${addonCard("drink-sweet-tea", "Sweet tea", sweetTeaPrice, itemCheckout(cfg, "sweet-tea", "Hi, I'd like to add a sweet tea from Paradise Catering ABQ"))}
           </div>
           <div class="cards addon-dessert">
             <article class="card addon-card addon-card-dessert">
@@ -1502,7 +1505,7 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
                ${itemCheckout(cfg, "strawberry-lemonade", "Hi, I'd like to add a strawberry lemonade from Paradise Catering ABQ")}
                <p class="order-item">Mango lemonade <span>${addonPrice}</span></p>
                ${itemCheckout(cfg, "mango-lemonade", "Hi, I'd like to add a mango lemonade from Paradise Catering ABQ")}
-               <p class="order-item">Sweet tea <span>${addonPrice}</span></p>
+               <p class="order-item">Sweet tea <span>${sweetTeaPrice}</span></p>
                ${itemCheckout(cfg, "sweet-tea", "Hi, I'd like to add a sweet tea from Paradise Catering ABQ")}
                <p class="order-item">Dessert cup <span>${addonPrice}</span></p>
                ${itemCheckout(cfg, "dessert-cup", "Hi, I'd like to add a dessert cup from Paradise Catering ABQ")}

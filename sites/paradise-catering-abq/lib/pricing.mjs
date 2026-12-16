@@ -65,6 +65,7 @@ export function menu(cfg = siteConfig) {
   const plate = dollars(cfg.PLATE_PRICE, 2500);
   const bowl = dollars(cfg.BOWL_PRICE, 1500);
   const addon = dollars(cfg.ADDON_PRICE, 400);
+  const sweetTea = dollars(cfg.SWEET_TEA_PRICE, 200);
   return {
     "bayou-stuffed-chicken": { name: "Bayou Stuffed Chicken", kind: "plate", cents: plate },
     "jerk-honey-butter-salmon": { name: "Jerk Honey Butter Glazed Salmon with blackened shrimp", kind: "plate", cents: plate },
@@ -73,7 +74,7 @@ export function menu(cfg = siteConfig) {
     "blueberry-lemonade": { name: "Blueberry lemonade", kind: "lemonade", cents: addon },
     "strawberry-lemonade": { name: "Strawberry lemonade", kind: "lemonade", cents: addon },
     "mango-lemonade": { name: "Mango lemonade", kind: "lemonade", cents: addon },
-    "sweet-tea": { name: "Sweet tea", kind: "tea", cents: addon },
+    "sweet-tea": { name: "Sweet tea", kind: "tea", cents: sweetTea },
     "dessert-cup": { name: "Dessert cup", kind: "dessert", cents: addon },
   };
 }

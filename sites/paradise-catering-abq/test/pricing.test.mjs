@@ -17,15 +17,16 @@ function throwsOrder(fn, re) {
   assert.throws(fn, (err) => err instanceof OrderError && (!re || re.test(err.message)));
 }
 
-test("server price table matches the menu: plates $25, bowls $15, add-ons $4", () => {
+test("server price table matches the menu: plates $25, bowls $15, lemonades and dessert cups $4, sweet tea $2", () => {
   const m = menu();
   assert.equal(m["bayou-stuffed-chicken"].cents, 2500);
   assert.equal(m["jerk-honey-butter-salmon"].cents, 2500);
   assert.equal(m["green-chile-lemon-pepper-bowl"].cents, 1500);
   assert.equal(m["jerk-chicken-bowl"].cents, 1500);
-  for (const id of ["blueberry-lemonade", "strawberry-lemonade", "mango-lemonade", "sweet-tea", "dessert-cup"]) {
+  for (const id of ["blueberry-lemonade", "strawberry-lemonade", "mango-lemonade", "dessert-cup"]) {
     assert.equal(m[id].cents, 400, id);
   }
+  assert.equal(m["sweet-tea"].cents, 200, "sweet-tea");
   assert.equal(Object.keys(m).length, 9);
 });
 
@@ -38,9 +39,9 @@ test("server totals a mixed cart from its own price table", () => {
       { id: "dessert-cup", qty: 1, choices: { dessert: "lemon-pound-cake-pudding" } },
     ],
   });
-  // 2 x 25 + 15 + 3 x 4 + 4 = 81
-  assert.equal(priced.totalCents, 8100);
-  assert.equal(money(priced.totalCents), "81.00");
+  // 2 x 25 + 15 + 3 x 2 + 4 = 75
+  assert.equal(priced.totalCents, 7500);
+  assert.equal(money(priced.totalCents), "75.00");
   assert.equal(priced.lines[0].choiceText, "Drink: Mango lemonade, Side: Vegetable medley, Mini dessert cup: Peach Cobbler Cheesecake Pudding");
   assert.equal(priced.lines[1].choiceText, "Base: Turmeric basil rice");
 });
@@ -108,4 +109,13 @@ test("ordering closes Thursday 5:00 PM MST for that weekend and reopens Monday",
   // Summer is MDT (UTC-6): Thursday 5:00 PM local is 23:00 UTC.
   assert.equal(orderingWindow(new Date("2027-07-01T22:59:00Z")).open, true);
   assert.equal(orderingWindow(new Date("2027-07-01T23:00:00Z")).open, false);
+});
+
+test("sweet tea alone is priced at $2.00 by the server", () => {
+  const priced = priceCart({ items: [{ id: "sweet-tea", qty: 1, price: 4 }] });
+  assert.equal(priced.totalCents, 200);
+  assert.equal(money(priced.totalCents), "2.00");
+  const order = buildPaymentOrder(priced, validateCustomer({ customer: { name: "Test Buyer", phone: "505-555-0100" }, pickupDay: "saturday" }), orderingWindow(new Date("2026-12-15T20:00:00Z")));
+  assert.equal(order.purchase_units[0].amount.value, "2.00");
+  assert.equal(order.purchase_units[0].items[0].unit_amount.value, "2.00");
 });

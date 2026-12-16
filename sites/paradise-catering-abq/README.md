@@ -8,7 +8,7 @@ Open `site.config.mjs`. That file is the only place those values live.
 
 - `PICKUP_DATE`, `PICKUP_TIME_PLACE`, `ORDER_BY` — leave `null` or `""` and the page says "Coming soon". Put the real text in quotes when you have it.
 - `PLATE_PRICE` — leave `null` and both plates say "Price coming soon". Plates have one size. When the price is decided, set a quoted amount and both plates show that amount.
-- `BOWL_PRICE` and `ADDON_PRICE` — shown on the bowls, the add-ons, and the "Add a dessert cup" note.
+- `BOWL_PRICE`, `ADDON_PRICE` and `SWEET_TEA_PRICE` — shown on the bowls, the add-ons (sweet tea has its own $2 price), and the "Add a dessert cup" note.
 - Checkout is an on-site cart. Each menu item has an "Add … to cart" button. The customer picks the plate drink, side and mini dessert, or the bowl base, then the pickup day (Friday, Saturday or Sunday), name and phone (email optional), and pays with the payment buttons in the cart.
 - The server routes in `api/checkout/` (`config`, `create-order`, `capture-order`) price every order from `lib/pricing.mjs`, which reads `PLATE_PRICE`, `BOWL_PRICE` and `ADDON_PRICE` from this file. Prices sent by the browser are ignored.
 - Payment keys are read from the host environment: `PAYPAL_YAKINI_CLIENT_ID` and `PAYPAL_YAKINI_SECRET`. Set `PAYPAL_ENV=sandbox` to use the sandbox; otherwise live is used.

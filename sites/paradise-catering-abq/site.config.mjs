@@ -60,8 +60,11 @@ export const HERO_IMAGE = {
 /** Price for both bowls. One size. */
 export const BOWL_PRICE = "$15";
 
-/** Price for each add-on, including the dessert cup. */
+/** Price for each lemonade and dessert cup add-on. */
 export const ADDON_PRICE = "$4";
+
+/** Price for a sweet tea add-on (changed from $4 to $2 on Dec 15 2026). */
+export const SWEET_TEA_PRICE = "$2";
 
 /**
  * Checkout is an on-site cart. Prices above are used both on the page and by
