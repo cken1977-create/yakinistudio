@@ -211,7 +211,7 @@ export function AssistantClient() {
       <div style={box}>
         <label htmlFor="assistant-words" style={{ display: 'block', fontSize: 20, fontWeight: 600, marginBottom: 8 }}>What happened?</label>
         <p style={{ fontSize: 16, marginTop: 0 }}>
-          Type it in your own words, or press the microphone and say it. For example: “Paid $250 to Gibson for the office electric bill with check 1080” or “Got a $5,000 grant deposit from the city.”
+          Type it in your own words, or press the microphone and say it. For example: “Paid $120 to Sample Office Supply for printer paper with check 1080” or “Got a $5,000 grant deposit from the city.”
         </p>
         <textarea id="assistant-words" value={words} onChange={(e: ChangeEvent<HTMLTextAreaElement>) => { setWords(e.target.value); setVia('text') }}
           rows={3} style={{ ...field, fontSize: 19 }} placeholder="Say or type what happened" />

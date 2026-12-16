@@ -142,3 +142,9 @@ test('the assistant is named Kupenda in the admin home, header and assistant pag
     assert.equal(/\bVS\b/.test(src), false)
   }
 })
+
+test('the assistant example uses a made-up payee, not a real one', () => {
+  const client = readFileSync(new URL('../../../app/admin/assistant/AssistantClient.tsx', import.meta.url), 'utf8')
+  assert.equal(client.includes('Paid $120 to Sample Office Supply for printer paper'), true)
+  assert.equal(/to Gibson/.test(client), false)
+})
