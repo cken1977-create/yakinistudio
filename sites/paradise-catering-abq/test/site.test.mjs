@@ -79,7 +79,14 @@ function assertDefaultPage(html) {
   assert.doesNotMatch(html, /paypal/i);
   assertNoVendors(html);
 
-  assert.equal(html.match(/\$25/g)?.length, 2);
+  assert.equal(html.match(/\$25/g)?.length, 6);
+  assert.equal(section(html, "plates").match(/\$25/g)?.length, 2);
+  const marquee = html.match(/<div class="marquee">[\s\S]*?<\/ul>\s*<\/div>\s*<\/div>/)?.[0] ?? "";
+  assert.equal(marquee.match(/\$25/g)?.length, 4);
+  assert.equal(marquee.match(/\$15/g)?.length, 4);
+  assert.match(marquee, /Bayou Stuffed Chicken/);
+  assert.match(marquee, /Green Chile Lemon Pepper Bowl/);
+  assert.equal(marquee.match(/aria-hidden="true"/g)?.length, 1);
   assert.equal(html.match(/Coming soon/g)?.length, 2);
   assert.match(html, /Friday \/ Saturday \/ Sunday/);
   assert.equal(
@@ -91,20 +98,40 @@ function assertDefaultPage(html) {
 
   assert.match(html, /Paradise Catering/);
   assert.match(html, /ABQ · Smoked &amp; Fire-Grilled/);
-  assert.match(html, /Smoked &amp; <span class="accent">fire-grilled\.<\/span>/);
-  assert.match(html, /Plated for the people you love\./);
+  const h1 = html.match(/<h1 id="page-title">([\s\S]*?)<\/h1>/)?.[1] ?? "";
+  assert.equal(
+    h1.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim(),
+    "Smoked & fire-grilled. Plated for the people you love.",
+  );
+  assert.match(h1, /<span class="w accent" style="--i:2" data-t="fire-grilled\.">fire-grilled\.<\/span>/);
+  assert.match(html, /Plated<\/span> <span class="w" style="--i:4">for/);
+  assert.doesNotMatch(h1, /opacity/);
+  assert.doesNotMatch(html, /\.hero h1[^{]*\{[^}]*opacity:\s*0\s*;/);
+
+  // hero video: muted autoplay loop, poster, still for reduced-motion / Save-Data
+  const video = html.match(/<video [^>]*>/)?.[0] ?? "";
+  for (const attr of ["muted", "loop", "playsinline", "autoplay", 'poster="hero/poster.jpg"', 'data-mp4="hero/hero.mp4"', 'data-webm="hero/hero.webm"']) {
+    assert.ok(video.includes(attr), attr);
+  }
+  assert.match(html, /<img class="hero-still" src="hero\/red-beans\.jpg"/);
+  assert.match(html, /prefers-reduced-motion: reduce\) \{[\s\S]*?\.hero-video \{ display: none; \}[\s\S]*?\.hero-still \{ display: block; \}/);
+  assert.match(html, /html\.still \.hero-video \{ display: none; \}/);
+  assert.match(html, /class="intro"/);
+  assert.match(html, /intro-run/);
+  assert.match(html, /@keyframes heat/);
+  assert.match(html, /@keyframes marquee/);
+  assert.doesNotMatch(html, /pit-smoked|saffron|mandi rice|Golden Ember|Chixn/i);
   assert.doesNotMatch(html, /-webkit-text-fill-color:\s*transparent/);
   assert.doesNotMatch(html, /line-in/);
   assert.match(html, /scale\(1\.06\)/);
   assert.match(html, /color: #fbebd9/);
-  assert.match(html, /class="shot shot-b"/);
   assert.doesNotMatch(html, /Golden Ember/);
   assert.match(html, /font-family: "Inter"/);
   assert.match(html, /font-family: "JetBrains Mono"/);
   assert.match(html, /font-family: "Cormorant Garamond"/);
   assert.doesNotMatch(html, /chixn/i);
   assert.match(html, /id="embers"/);
-  assert.match(html, /class="plate-stage"/);
+  assert.match(html, /class="hero-media"/);
   assert.match(html, /images\/salmon-full\.jpg/);
   assert.doesNotMatch(html, /skyline/);
   assert.match(html, /src="hero\.js" defer/);
@@ -247,4 +274,22 @@ test("built page, indexing flag, and payment-link switches", async () => {
   assert.match(card(html, "order-plates"), /href="sms:\+15057509202\?&amp;body=/);
   assert.match(card(html, "order-bowls"), /href="sms:\+15057509202\?&amp;body=/);
   assert.match(card(html, "order-addons"), /href="sms:\+15057509202\?&amp;body=/);
+});
+
+test("hero media files are web sized and the script honors reduced motion and Save-Data", async () => {
+  const { stat } = await import("node:fs/promises");
+  await runBuild();
+  for (const name of ["hero.mp4", "hero.webm"]) {
+    const info = await stat(join(root, "public", "hero", name));
+    assert.ok(info.size > 100000 && info.size < 4 * 1024 * 1024, `${name} ${info.size}`);
+  }
+  for (const name of ["poster.jpg", "red-beans.jpg", "frame-a.jpg", "frame-b.jpg"]) {
+    const info = await stat(join(root, "public", "hero", name));
+    assert.ok(info.size > 10000 && info.size < 1024 * 1024, `${name} ${info.size}`);
+  }
+  const script = await readFile(join(root, "public", "hero.js"), "utf8");
+  assert.match(script, /saveData/);
+  assert.match(script, /prefers-reduced-motion: reduce/);
+  assert.match(script, /classList\.add\("still"\)/);
+  assert.match(script, /video\.muted = true/);
 });

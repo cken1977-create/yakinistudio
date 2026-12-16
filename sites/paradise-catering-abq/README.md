@@ -47,6 +47,14 @@ Serve `public/` locally with any static file server after the build.
 
 Add the domain in the host project's domain settings when you are ready. This folder does not hard-code a web address, and the page should not gain one until that domain is live.
 
+## Hero video and photos
+
+The top of the page plays `assets/hero/hero.mp4` (and a WebM fallback) muted behind the headline. Both are cuts of Clarence's own montage, with no audio. `poster.jpg` shows until the video plays. `red-beans.jpg` is the still shown instead of the video when the visitor asks for reduced motion or has Save-Data on. `frame-a.jpg` and `frame-b.jpg` are stills for the "From our kitchen" strip.
+
+To swap the video, replace the files in `assets/hero/` (keep each video under about 4 MB), then run `node build.mjs`. The paths live in `HERO_MEDIA` in `build.mjs`.
+
+Motion: the load-in, headline words, ember glow, light sweep, button pulse, price marquee, and scroll reveals all use transform and opacity. Every one switches off under reduced motion. The reveals only run when JavaScript is on, so the page stays fully readable without it.
+
 ## Photos and type
 
 Food photos are the two real plates in `assets/originals/`. The build ships resized copies only. Do not add a bowl photo. Headings use Cormorant Garamond, body text uses Inter, and small labels use JetBrains Mono. The files are in `assets/fonts/` and load with font-display swap.

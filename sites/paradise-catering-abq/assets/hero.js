@@ -1,11 +1,11 @@
 (function () {
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var phone = window.matchMedia("(max-width: 700px)").matches;
+  var phone = window.matchMedia("(max-width: 899px)").matches;
   var canvas = document.getElementById("embers");
   var stage = document.querySelector(".layer-back");
 
   function showSections() {
-    var sections = document.querySelectorAll("main > section:not(.hero), .bar");
+    var sections = document.querySelectorAll("main > section:not(.hero), .bar, .card");
     if (reduce || !("IntersectionObserver" in window)) {
       for (var i = 0; i < sections.length; i++) sections[i].classList.add("shown");
       return;
@@ -17,7 +17,7 @@
           watch.unobserve(entries[i].target);
         }
       }
-    }, { threshold: 0.16 });
+    }, { threshold: 0.08 });
     for (var j = 0; j < sections.length; j++) watch.observe(sections[j]);
   }
 
@@ -61,6 +61,73 @@
     });
   }
 
+  function initVideo() {
+    var video = document.querySelector(".hero-video");
+    if (!video) return;
+    var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    var saver = !!(conn && conn.saveData);
+    if (reduce || saver) {
+      document.documentElement.classList.add("still");
+      video.remove();
+      return;
+    }
+    video.muted = true;
+    video.defaultMuted = true;
+    var kinds = [["data-mp4", "video/mp4"], ["data-webm", "video/webm"]];
+    for (var k = 0; k < kinds.length; k++) {
+      var url = video.getAttribute(kinds[k][0]);
+      if (!url) continue;
+      var src = document.createElement("source");
+      src.src = url;
+      src.type = kinds[k][1];
+      video.appendChild(src);
+    }
+    video.load();
+    var go = video.play();
+    if (go && go.catch) go.catch(function () {});
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (entries) {
+        var on = entries[0].isIntersecting;
+        if (on) {
+          var p = video.play();
+          if (p && p.catch) p.catch(function () {});
+        } else {
+          video.pause();
+        }
+      }, { threshold: 0.05 }).observe(video);
+    }
+  }
+
+  function initMagnet() {
+    if (reduce || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    var btn = document.querySelector(".hero .btn");
+    if (!btn) return;
+    var offX = 0;
+    var offY = 0;
+    window.addEventListener("pointermove", function (event) {
+      var r = btn.getBoundingClientRect();
+      var cx = r.left + r.width / 2 - offX;
+      var cy = r.top + r.height / 2 - offY;
+      var dx = event.clientX - cx;
+      var dy = event.clientY - cy;
+      var reach = Math.max(r.width, 240) * 0.75;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < reach) {
+        var pull = 1 - dist / reach;
+        offX = Math.max(-18, Math.min(18, dx * 0.3 * (0.4 + pull)));
+        offY = Math.max(-10, Math.min(10, dy * 0.4 * (0.4 + pull)));
+      } else {
+        offX = 0;
+        offY = 0;
+      }
+      btn.style.setProperty("--mx", offX.toFixed(1) + "px");
+      btn.style.setProperty("--my", offY.toFixed(1) + "px");
+    }, { passive: true });
+  }
+
+  initVideo();
+  initMagnet();
+
   if (!reduce) document.documentElement.classList.add("motion");
   showSections();
   smoothScroll();
@@ -72,7 +139,7 @@
     return;
   }
 
-  var count = phone ? 72 : 190;
+  var count = phone ? 110 : 320;
   var dprCap = phone ? 1.25 : 1.6;
   var vs = [
     "precision mediump float;",
@@ -87,6 +154,7 @@
     "varying float vHue;",
     "varying float vLife;",
     "varying float vDepth;",
+    "varying float vX;",
     "void main(){",
     "float speed = mix(0.016, 0.12, aDepth);",
     "float life = fract(aPhase + uTime * speed + uScroll * mix(0.12, 0.9, aDepth));",
@@ -96,7 +164,7 @@
     "y = mod(y + 3.0, 2.0) - 1.0;",
     "gl_Position = vec4(x * 2.0 - 1.0, y, 0.0, 1.0);",
     "gl_PointSize = mix(1.1, 8.0, aDepth) * uSize * (0.55 + life * 0.7);",
-    "vHue = aHue; vLife = life; vDepth = aDepth;",
+    "vHue = aHue; vLife = life; vDepth = aDepth; vX = x;",
     "}",
   ].join("\n");
   var fs = [
@@ -104,6 +172,8 @@
     "varying float vHue;",
     "varying float vLife;",
     "varying float vDepth;",
+    "varying float vX;",
+    "uniform float uPanelX;",
     "uniform float uTime;",
     "void main(){",
     "vec2 p = gl_PointCoord * 2.0 - 1.0;",
@@ -117,8 +187,10 @@
     "vec3 gold = vec3(0.976, 0.89, 0.62);",
     "vec3 ember = vec3(0.92, 0.38, 0.14);",
     "vec3 color = mix(gold, ember, vHue) * flick;",
+    "float near = smoothstep(0.34, 0.0, abs(vX - uPanelX));",
+    "color *= 1.0 + near * 0.9;",
     "float fade = smoothstep(0.0, 0.06, vLife) * smoothstep(1.0, 0.78, vLife);",
-    "gl_FragColor = vec4(color, (halo * 0.72 + core) * fade);",
+    "gl_FragColor = vec4(color, (halo * 0.72 + core) * fade * (1.0 + near * 0.6));",
     "}",
   ].join("\n");
 
@@ -165,8 +237,16 @@
   var uScroll = gl.getUniformLocation(program, "uScroll");
   var uMouse = gl.getUniformLocation(program, "uMouse");
   var uSize = gl.getUniformLocation(program, "uSize");
+  var uPanelX = gl.getUniformLocation(program, "uPanelX");
+  var heroEl = document.querySelector(".hero");
+  var heroOn = true;
+  if (heroEl && "IntersectionObserver" in window) {
+    new IntersectionObserver(function (entries) {
+      heroOn = entries[0].isIntersecting;
+    }, { threshold: 0 }).observe(heroEl);
+  }
   var back = document.querySelector(".layer-back");
-  var plate = document.querySelector(".plate-stage");
+  var plate = document.querySelector(".hero-media");
   var front = document.querySelector(".layer-front");
   var tilt = phone ? 0 : 1;
   var mouseX = 0;
@@ -195,6 +275,10 @@
   function frame(now) {
     if (!start) start = now;
     var t = reduce ? 1.2 : (now - start) / 1000;
+    if (!heroOn && !reduce) {
+      requestAnimationFrame(frame);
+      return;
+    }
     smoothX += (mouseX - smoothX) * 0.08;
     smoothY += (mouseY - smoothY) * 0.08;
     resize();
@@ -203,18 +287,25 @@
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform1f(uTime, t);
+    if (plate && !phone) {
+      var pr = plate.getBoundingClientRect();
+      var sr = stage.getBoundingClientRect();
+      gl.uniform1f(uPanelX, (pr.left + pr.width / 2 - sr.left) / Math.max(1, sr.width));
+    } else {
+      gl.uniform1f(uPanelX, 5.0);
+    }
     gl.uniform1f(uScroll, scroll);
     gl.uniform2f(uMouse, smoothX, smoothY);
     gl.uniform1f(uSize, (phone ? 1.05 : 1.45) * Math.min(window.devicePixelRatio || 1, dprCap));
     gl.drawArrays(gl.POINTS, 0, count);
     var sink = scroll * (phone ? 18 : 36);
     place(back, -smoothX * 10, smoothY * 6 + sink * 0.35);
-    if (plate) {
+    if (plate && !phone) {
       var rx = (-smoothY * 5 * tilt).toFixed(2);
       var ry = (smoothX * 7 * tilt).toFixed(2);
       plate.style.transform = "translate3d(" + (smoothX * 8).toFixed(2) + "px," + (-sink * 0.55).toFixed(2) + "px,0) rotateX(" + rx + "deg) rotateY(" + ry + "deg)";
     }
-    place(front, smoothX * 8, -sink * 1.15);
+    if (!phone) place(front, smoothX * 8, -sink * 1.15);
     if (!reduce) requestAnimationFrame(frame);
   }
 

@@ -39,10 +39,9 @@ export const ORDER_BY = null;
 export const PLATE_PRICE = "$25";
 
 /**
- * The one hero photograph. To swap it, put the new file in assets/images/
- * and change src (and webpSrcset, if you have a webp). Then run node build.mjs.
- * crossfadeSrc is the Bayou chicken plate that fades in behind that photo.
- * Set crossfadeSrc to "" to show only the main image.
+ * The share-preview photograph (og:image). The hero itself is the video in
+ * assets/hero/ (see README). To swap this photo, put the new file in
+ * assets/images/ and change src. Then run node build.mjs.
  */
 export const HERO_IMAGE = {
   src: "images/salmon-full.jpg",
