@@ -61,7 +61,7 @@ SELECT vs_test.ok(vs_test.acct('1170') IS NOT NULL AND vs_test.acct('2170') IS N
 -- ─── Drafts and posting rules ───────────────────────────────────────────────
 SET ROLE authenticated;
 SELECT vs_test.login('00000000-0000-0000-0000-000000000b03', 'fin.enterer@example.test');
-INSERT INTO vs_fin_journal_entries (entry_date, memo, source_type) VALUES ('2026-01-15', 'Rent help for unit 4', 'manual');
+INSERT INTO vs_fin_journal_entries (entry_date, memo, source_type) VALUES ('2025-11-15', 'Rent help for unit 4', 'manual');
 SELECT vs_test.ok(vs_test.status('Rent help for unit 4') = 'draft', 'the enterer starts a draft entry');
 SELECT vs_test.ok((SELECT entered_by = '00000000-0000-0000-0000-000000000b03' FROM vs_fin_journal_entries
   WHERE id = vs_test.entry('Rent help for unit 4')), 'the draft records who entered it');
@@ -79,7 +79,7 @@ SELECT vs_test.fails($$INSERT INTO vs_fin_journal_lines (entry_id, line_no, acco
   'a line cannot be both a debit and a credit');
 SELECT vs_test.fails($$UPDATE vs_fin_journal_entries SET status = 'posted' WHERE id = vs_test.entry('Rent help for unit 4')$$,
   'the app cannot write an entry''s status directly');
-SELECT vs_test.fails($$INSERT INTO vs_fin_journal_entries (entry_date, memo, status) VALUES ('2026-01-15', 'sneaky', 'posted')$$,
+SELECT vs_test.fails($$INSERT INTO vs_fin_journal_entries (entry_date, memo, status) VALUES ('2025-11-15', 'sneaky', 'posted')$$,
   'an entry cannot be created already posted');
 SELECT vs_test.ok(cardinality(vs_fin_entry_problems(vs_test.entry('Rent help for unit 4'))) = 0, 'the balanced entry has no problems');
 SELECT vs_fin_submit_entry(vs_test.entry('Rent help for unit 4'));
@@ -91,7 +91,7 @@ SELECT vs_test.fails($$SELECT vs_test.line('Rent help for unit 4', 3, '1010', 'u
 SELECT vs_test.fails($$SELECT vs_fin_approve_entry(vs_test.entry('Rent help for unit 4'))$$, 'the enterer cannot approve');
 
 -- Per-fund balance: restricted money never mixes.
-INSERT INTO vs_fin_journal_entries (entry_date, memo) VALUES ('2026-01-16', 'Cross-fund mistake');
+INSERT INTO vs_fin_journal_entries (entry_date, memo) VALUES ('2025-11-16', 'Cross-fund mistake');
 SELECT vs_test.line('Cross-fund mistake', 1, '5800', 'test-restricted', 5000, 0, 'program');
 SELECT vs_test.line('Cross-fund mistake', 2, '1010', 'unrestricted-operating', 0, 5000);
 SELECT vs_test.fails($$SELECT vs_fin_submit_entry(vs_test.entry('Cross-fund mistake'))$$,
@@ -112,7 +112,7 @@ SELECT vs_test.ok((SELECT status = 'posted' AND approved_by = '00000000-0000-000
   FROM vs_fin_journal_entries WHERE id = vs_test.entry('Rent help for unit 4')), 'the approver posts it');
 SELECT vs_fin_approve_entry(vs_test.entry('Cross-fund mistake'));
 
-INSERT INTO vs_fin_journal_entries (entry_date, memo) VALUES ('2026-01-20', 'Approver own entry');
+INSERT INTO vs_fin_journal_entries (entry_date, memo) VALUES ('2025-11-20', 'Approver own entry');
 SELECT vs_test.line('Approver own entry', 1, '5900', 'unrestricted-operating', 1200, 0, 'management');
 SELECT vs_test.line('Approver own entry', 2, '1010', 'unrestricted-operating', 0, 1200);
 SELECT vs_fin_submit_entry(vs_test.entry('Approver own entry'));
@@ -126,7 +126,7 @@ SELECT vs_test.ok(vs_test.status('Approver own entry') = 'posted', 'a second app
 
 -- Reject and recall.
 SELECT vs_test.login('00000000-0000-0000-0000-000000000b04', 'fin.bookkeeper@example.test');
-INSERT INTO vs_fin_journal_entries (entry_date, memo) VALUES ('2026-01-22', 'Wrong account entry');
+INSERT INTO vs_fin_journal_entries (entry_date, memo) VALUES ('2025-11-22', 'Wrong account entry');
 SELECT vs_test.line('Wrong account entry', 1, '5400', 'unrestricted-operating', 700, 0, 'management');
 SELECT vs_test.line('Wrong account entry', 2, '1010', 'unrestricted-operating', 0, 700);
 SELECT vs_fin_submit_entry(vs_test.entry('Wrong account entry'));
@@ -161,7 +161,7 @@ SELECT vs_test.fails($$UPDATE vs_fin_journal_entries SET approved_by = entered_b
   'the record can never show someone approving their own entry');
 
 -- Even the owner cannot push an unbalanced entry past draft.
-INSERT INTO vs_fin_journal_entries (entry_date, memo, entered_by) VALUES ('2026-01-25', 'Owner unbalanced', '00000000-0000-0000-0000-000000000b04');
+INSERT INTO vs_fin_journal_entries (entry_date, memo, entered_by) VALUES ('2025-11-25', 'Owner unbalanced', '00000000-0000-0000-0000-000000000b04');
 INSERT INTO vs_fin_journal_lines (entry_id, line_no, account_id, fund_id, debit_cents, credit_cents)
   VALUES (vs_test.entry('Owner unbalanced'), 1, vs_test.acct('1010'), vs_test.fund('unrestricted-operating'), 999, 0);
 BEGIN;
@@ -173,9 +173,9 @@ COMMIT;
 -- ─── Reversals ──────────────────────────────────────────────────────────────
 SET ROLE authenticated;
 SELECT vs_test.login('00000000-0000-0000-0000-000000000b03', 'fin.enterer@example.test');
-SELECT vs_test.fails($$SELECT vs_fin_reverse_entry(vs_test.entry('Rent help for unit 4'), '2026-02-03', '')$$,
+SELECT vs_test.fails($$SELECT vs_fin_reverse_entry(vs_test.entry('Rent help for unit 4'), '2025-12-03', '')$$,
   'a reversal needs a reason');
-SELECT vs_fin_reverse_entry(vs_test.entry('Rent help for unit 4'), '2026-02-03', 'Landlord returned the check');
+SELECT vs_fin_reverse_entry(vs_test.entry('Rent help for unit 4'), '2025-12-03', 'Landlord returned the check');
 SELECT vs_test.ok((SELECT status = 'pending_approval' AND source_type = 'reversal' AND reverses_entry_id = vs_test.entry('Rent help for unit 4')
   FROM vs_fin_journal_entries WHERE memo LIKE 'Reversal of entry #%Landlord returned the check'),
   'reversing creates a mirror entry that waits for approval');
@@ -183,7 +183,7 @@ SELECT vs_test.ok((SELECT sum(l.debit_cents) = 10000 AND bool_and((a.code = '101
   FROM vs_fin_journal_lines l JOIN vs_fin_accounts a ON a.id = l.account_id
   JOIN vs_fin_journal_entries e ON e.id = l.entry_id WHERE e.memo LIKE 'Reversal of entry #%Landlord%'),
   'the reversal swaps every debit and credit');
-SELECT vs_test.fails($$SELECT vs_fin_reverse_entry(vs_test.entry('Rent help for unit 4'), '2026-02-04', 'again')$$,
+SELECT vs_test.fails($$SELECT vs_fin_reverse_entry(vs_test.entry('Rent help for unit 4'), '2025-12-04', 'again')$$,
   'an entry cannot get a second reversal');
 SELECT vs_test.fails($$SELECT vs_fin_recall_entry((SELECT id FROM vs_fin_journal_entries WHERE memo LIKE 'Reversal of entry #%Landlord%'))$$,
   'a reversal cannot be pulled back and edited');
@@ -191,9 +191,9 @@ SELECT vs_test.login('00000000-0000-0000-0000-000000000b02', 'fin.approver@examp
 SELECT vs_fin_approve_entry((SELECT id FROM vs_fin_journal_entries WHERE memo LIKE 'Reversal of entry #%Landlord%'));
 SELECT vs_test.ok((SELECT reversed_by_entry_id IS NOT NULL AND status = 'posted' FROM vs_fin_journal_entries
   WHERE id = vs_test.entry('Rent help for unit 4')), 'once the reversal posts, the original shows it was reversed and stays posted');
-SELECT vs_test.ok((SELECT balance_cents FROM vs_fin_trial_balance('2026-01-01', '2026-12-31', vs_test.fund('unrestricted-operating')) WHERE code = '5800') = 0,
+SELECT vs_test.ok((SELECT balance_cents FROM vs_fin_trial_balance('2025-11-01', '2026-12-31', vs_test.fund('unrestricted-operating')) WHERE code = '5800') = 0,
   'the original and its reversal net to zero in the unrestricted fund');
-SELECT vs_test.fails($$SELECT vs_fin_reverse_entry((SELECT id FROM vs_fin_journal_entries WHERE memo LIKE 'Reversal of entry #%Landlord%'), '2026-02-05', 'undo')$$,
+SELECT vs_test.fails($$SELECT vs_fin_reverse_entry((SELECT id FROM vs_fin_journal_entries WHERE memo LIKE 'Reversal of entry #%Landlord%'), '2025-12-05', 'undo')$$,
   'a reversal cannot itself be reversed');
 
 -- ─── Trial balance ──────────────────────────────────────────────────────────
@@ -205,7 +205,7 @@ SELECT vs_test.ok(NOT EXISTS (SELECT 1 FROM vs_fin_trial_balance() WHERE code = 
   'rejected entries never reach the trial balance');
 SELECT vs_test.login('00000000-0000-0000-0000-000000000b05', 'fin.reviewer@example.test');
 SELECT vs_test.ok((SELECT count(*) > 0 FROM vs_fin_trial_balance()), 'the reviewer can read the trial balance');
-SELECT vs_test.fails($$INSERT INTO vs_fin_journal_entries (entry_date, memo) VALUES ('2026-01-30', 'reviewer entry')$$,
+SELECT vs_test.fails($$INSERT INTO vs_fin_journal_entries (entry_date, memo) VALUES ('2025-11-30', 'reviewer entry')$$,
   'the reviewer cannot enter journal entries');
 SELECT vs_test.login('00000000-0000-0000-0000-0000000000e1', 'test.exec@example.test');
 SELECT vs_test.fails($$SELECT * FROM vs_fin_trial_balance()$$, 'staff without a finance role cannot run the trial balance');
@@ -213,52 +213,52 @@ SELECT vs_test.ok((SELECT count(*) = 0 FROM vs_fin_journal_entries), 'staff with
 
 -- ─── Closed periods ─────────────────────────────────────────────────────────
 SELECT vs_test.login('00000000-0000-0000-0000-000000000b03', 'fin.enterer@example.test');
-SELECT vs_test.fails($$SELECT vs_fin_close_period('2026-01-01', 'enterer')$$, 'the enterer cannot close a month');
-SELECT vs_test.fails($$INSERT INTO vs_fin_periods (period_month, status, closed_at) VALUES ('2026-01-01', 'closed', now())$$,
+SELECT vs_test.fails($$SELECT vs_fin_close_period('2025-11-01', 'enterer')$$, 'the enterer cannot close a month');
+SELECT vs_test.fails($$INSERT INTO vs_fin_periods (period_month, status, closed_at) VALUES ('2025-11-01', 'closed', now())$$,
   'months cannot be closed by writing the table directly');
-INSERT INTO vs_fin_journal_entries (entry_date, memo) VALUES ('2026-01-28', 'Late January draft');
+INSERT INTO vs_fin_journal_entries (entry_date, memo) VALUES ('2025-11-28', 'Late November draft');
 SELECT vs_test.login('00000000-0000-0000-0000-000000000b04', 'fin.bookkeeper@example.test');
-SELECT vs_test.fails($$SELECT vs_fin_close_period('2026-01-01', 'month end')$$, 'a month with an open draft cannot close');
+SELECT vs_test.fails($$SELECT vs_fin_close_period('2025-11-01', 'month end')$$, 'a month with an open draft cannot close');
 SELECT vs_test.login('00000000-0000-0000-0000-000000000b03', 'fin.enterer@example.test');
-SELECT vs_test.ok(vs_test.rows($$DELETE FROM vs_fin_journal_entries WHERE memo = 'Late January draft'$$) = 1,
+SELECT vs_test.ok(vs_test.rows($$DELETE FROM vs_fin_journal_entries WHERE memo = 'Late November draft'$$) = 1,
   'the person who entered a draft can delete it');
 SELECT vs_test.login('00000000-0000-0000-0000-000000000b04', 'fin.bookkeeper@example.test');
 SELECT vs_test.ok(vs_test.rows($$DELETE FROM vs_fin_journal_entries WHERE memo = 'Owner unbalanced'$$) = 1,
   'its owner can still delete an unsubmitted draft');
-SELECT vs_fin_close_period('2026-01-01', 'January reconciled');
-SELECT vs_test.ok(vs_fin_period_is_closed('2026-01-31'), 'the bookkeeper closes January');
+SELECT vs_fin_close_period('2025-11-01', 'November reconciled');
+SELECT vs_test.ok(vs_fin_period_is_closed('2025-11-30'), 'the bookkeeper closes November');
 SELECT vs_test.login('00000000-0000-0000-0000-000000000b03', 'fin.enterer@example.test');
-INSERT INTO vs_fin_journal_entries (entry_date, memo) VALUES ('2026-01-30', 'Backdated entry');
+INSERT INTO vs_fin_journal_entries (entry_date, memo) VALUES ('2025-11-30', 'Backdated entry');
 SELECT vs_test.line('Backdated entry', 1, '5900', 'unrestricted-operating', 300, 0, 'management');
 SELECT vs_test.line('Backdated entry', 2, '1010', 'unrestricted-operating', 0, 300);
 SELECT vs_test.fails($$SELECT vs_fin_submit_entry(vs_test.entry('Backdated entry'))$$, 'nothing can be submitted into a closed month');
-SELECT vs_test.fails($$SELECT vs_fin_reverse_entry(vs_test.entry('Approver own entry'), '2026-01-31', 'fix')$$,
+SELECT vs_test.fails($$SELECT vs_fin_reverse_entry(vs_test.entry('Approver own entry'), '2025-11-30', 'fix')$$,
   'a reversal cannot be dated in a closed month');
-UPDATE vs_fin_journal_entries SET entry_date = '2026-02-02' WHERE memo = 'Backdated entry';
+UPDATE vs_fin_journal_entries SET entry_date = '2025-12-02' WHERE memo = 'Backdated entry';
 SELECT vs_fin_submit_entry(vs_test.entry('Backdated entry'));
 RESET ROLE;
--- Close February with the entry pending is refused; the owner forcing a post into a closed month is refused too.
+-- Close December with the entry pending is refused; the owner forcing a post into a closed month is refused too.
 SELECT vs_test.fails($$UPDATE vs_fin_journal_entries SET status = 'posted', approved_by = entered_by,
   approved_at = now(), posted_at = now() WHERE memo = 'Backdated entry'$$,
   'the database refuses to record anyone approving their own entry, even from the owner');
 BEGIN;
-INSERT INTO vs_fin_periods (period_month, status, closed_at, closed_by) VALUES ('2026-02-01', 'closed', now(), '00000000-0000-0000-0000-000000000b04');
+INSERT INTO vs_fin_periods (period_month, status, closed_at, closed_by) VALUES ('2025-12-01', 'closed', now(), '00000000-0000-0000-0000-000000000b04');
 SELECT vs_test.fails($$UPDATE vs_fin_journal_entries SET status = 'posted', approved_by = '00000000-0000-0000-0000-000000000b02',
   approved_at = now(), posted_at = now() WHERE memo = 'Backdated entry'$$,
   'nothing can post into a closed month, even by the database owner');
 ROLLBACK;
 SET ROLE authenticated;
 SELECT vs_test.login('00000000-0000-0000-0000-000000000b04', 'fin.bookkeeper@example.test');
-SELECT vs_test.fails($$SELECT vs_fin_close_period('2026-02-01', 'early')$$, 'a month with an entry waiting for approval cannot close');
-SELECT vs_test.fails($$SELECT vs_fin_reopen_period('2026-01-01', 'need a fix')$$, 'the bookkeeper cannot reopen a month');
+SELECT vs_test.fails($$SELECT vs_fin_close_period('2025-12-01', 'early')$$, 'a month with an entry waiting for approval cannot close');
+SELECT vs_test.fails($$SELECT vs_fin_reopen_period('2025-11-01', 'need a fix')$$, 'the bookkeeper cannot reopen a month');
 SELECT vs_test.login('00000000-0000-0000-0000-000000000b02', 'fin.approver@example.test');
-SELECT vs_test.fails($$SELECT vs_fin_reopen_period('2026-01-01', '')$$, 'reopening needs a reason');
-SELECT vs_fin_reopen_period('2026-01-01', 'Bank found a missed fee');
-SELECT vs_test.ok(NOT vs_fin_period_is_closed('2026-01-15'), 'the approver reopens January with a reason');
-SELECT vs_test.ok((SELECT count(*) = 2 FROM vs_fin_period_events WHERE period_month = '2026-01-01'),
+SELECT vs_test.fails($$SELECT vs_fin_reopen_period('2025-11-01', '')$$, 'reopening needs a reason');
+SELECT vs_fin_reopen_period('2025-11-01', 'Bank found a missed fee');
+SELECT vs_test.ok(NOT vs_fin_period_is_closed('2025-11-15'), 'the approver reopens November with a reason');
+SELECT vs_test.ok((SELECT count(*) = 2 FROM vs_fin_period_events WHERE period_month = '2025-11-01'),
   'the close and the reopen are both on record');
 SELECT vs_test.ok((SELECT reopen_reason = 'Bank found a missed fee' AND reopened_by = '00000000-0000-0000-0000-000000000b02'
-  FROM vs_fin_periods WHERE period_month = '2026-01-01'), 'the period shows who reopened it and why');
+  FROM vs_fin_periods WHERE period_month = '2025-11-01'), 'the period shows who reopened it and why');
 RESET ROLE;
 SELECT vs_test.fails($$UPDATE vs_fin_period_events SET reason = 'edited'$$, 'period history cannot be edited');
 SELECT vs_test.fails($$DELETE FROM vs_fin_period_events$$, 'period history cannot be deleted');

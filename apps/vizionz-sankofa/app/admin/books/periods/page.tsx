@@ -19,6 +19,8 @@ export default async function PeriodsPage({ searchParams }: { searchParams: Prom
     supabase.from('vs_fin_periods').select('*').order('period_month', { ascending: false }).limit(36),
     supabase.from('vs_fin_period_events').select('*').order('occurred_at', { ascending: false }).limit(50),
   ])
+  const check = /^\d{4}-(0[1-9]|1[0-2])$/.test(firstParam(sp.check)) ? firstParam(sp.check) : ''
+  const blockers = check ? (((await supabase.rpc('vs_fin_close_blockers', { p_month: check + '-01' })).data ?? []) as string[]) : []
   const periods = (p ?? []) as Period[]
   const events = (ev ?? []) as Event[]
   return (
@@ -39,6 +41,15 @@ export default async function PeriodsPage({ searchParams }: { searchParams: Prom
               <button style={quietButton}>Reopen month</button>
             </form>) : null}
         </div>
+      </section>
+      <section style={box}>
+        <h2 style={{ marginTop: 0, fontSize: 16 }}>Close checklist</h2>
+        <form style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+          <input style={{ ...input, width: 160 }} type="month" name="check" defaultValue={check} required aria-label="Month to check" />
+          <button style={quietButton}>Check month</button>
+        </form>
+        {check ? (blockers.length ? <ul style={{ fontSize: 14 }}>{blockers.map((b) => <li key={b}>{b}</li>)}</ul>
+          : <p style={{ fontSize: 14 }}>{check}: nothing blocks the close.</p>) : <p style={{ fontSize: 13, color: '#6B6475' }}>A month cannot close while a bank account is unreconciled, a bank line is uncoded, an outflow lacks payee and receipt, money sits in 1190 or 2900, or a personal transfer is unresolved.</p>}
       </section>
       <section style={box}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
