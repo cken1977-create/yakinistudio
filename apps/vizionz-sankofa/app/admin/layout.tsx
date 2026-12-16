@@ -226,6 +226,27 @@ export default async function AdminLayout({
               />
             </form>
           )}
+          {/* Kupenda (the assistant): reachable from every admin page. */}
+          <Link
+            href="/admin/assistant"
+            data-testid="header-assistant"
+            className="vs-admin-header-assistant"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              minHeight: '36px',
+              padding: '6px 12px',
+              textDecoration: 'none',
+              color: '#FFFFFF',
+              background: '#CE1126',
+              fontSize: '13px',
+              fontWeight: 700,
+              borderRadius: '6px',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            Kupenda
+          </Link>
           {accessRole && (
             <Link href="/admin/chat" data-testid="header-chat" aria-label={`Chat${chatUnread + chatMentions ? `, ${chatUnread} unread, ${chatMentions} mentions` : ''}`}
               style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', minHeight: '36px', padding: '6px 10px', textDecoration: 'none',

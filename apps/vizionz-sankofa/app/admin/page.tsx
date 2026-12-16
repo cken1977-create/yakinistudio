@@ -12,6 +12,7 @@ import {
 } from '@/lib/supabase/auth'
 import { createClient } from '@/lib/supabase/server'
 import { AskBar } from '@/components/admin/AskBar'
+import { AssistantBanner } from '@/components/admin/AssistantBanner'
 import { MyDay } from '@/components/admin/MyDay'
 import { StageSummary } from '@/components/admin/StageSummary'
 import { NeedsAttention } from '@/components/admin/crm/NeedsAttention'
@@ -48,6 +49,8 @@ export default async function AdminLandingPage() {
 
   return (
     <div>
+      <AssistantBanner />
+
       {!accessRole && (
         <p style={{ background: '#FDECEE', padding: '12px 16px', borderRadius: '4px', marginBottom: '24px' }}>
           Your account has no data-access role yet, so client records are hidden. Ask an operator to set one.
@@ -95,7 +98,6 @@ export default async function AdminLandingPage() {
 
 function surfaceCards(counts: Awaited<ReturnType<typeof loadDashboard>>['counts']): Surface[] {
   return [
-    { href: '/admin/assistant', kicker: 'Assistant', title: 'Tell the Assistant', description: 'Type or say what happened. The assistant drafts the record, and nothing is saved until you confirm it.' },
     { href: '/admin/my-day', kicker: 'Office', title: 'My Day', description: 'Your tasks and reminders, plus a place to log a call, email, meeting, or note.' },
     { href: '/admin/contacts', kicker: 'Office', title: 'Contacts', description: 'Partner and agency staff, funders, donors, vendors, volunteers, and their organizations.' },
     { href: '/admin/participants', kicker: 'Case management', title: 'Participants', description: `Every family and individual. ${counts.participants} total · ${counts.activeParticipants} active.` },

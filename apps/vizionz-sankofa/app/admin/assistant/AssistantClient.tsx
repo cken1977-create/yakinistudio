@@ -104,7 +104,7 @@ export function AssistantClient() {
       setEditing(false)
       setAnswer('')
     } catch {
-      setError('Could not reach the assistant. Check your connection. Nothing was saved.')
+      setError('Could not reach Kupenda. Check your connection. Nothing was saved.')
     } finally {
       setBusy(false)
     }

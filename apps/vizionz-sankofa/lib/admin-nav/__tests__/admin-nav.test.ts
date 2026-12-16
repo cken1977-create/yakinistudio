@@ -99,3 +99,46 @@ test('the dashboard home does not show the staff photo', () => {
   assert.equal(page.includes('food-tables'), false)
   assert.equal(page.includes('OperationsHome'), true)
 })
+
+test('Ask Kupenda is the first nav item for every signed-in staff role', () => {
+  for (const role of ['executive', 'operator', 'case_manager', 'leadership_readonly', null] as const) {
+    const items = sectionsForRole(role)
+    assert.equal(items[0].href, '/admin/assistant', `first item for ${role}`)
+    assert.equal(items[0].label, 'Ask Kupenda')
+    assert.equal(items.filter((s) => s.href === '/admin/assistant').length, 1)
+  }
+  assert.equal(labelForAdminPath('/admin/assistant'), 'Ask Kupenda')
+  assert.equal(isActiveSection('/admin/assistant', '/admin/assistant'), true)
+  assert.equal(isActiveSection('/admin', '/admin/assistant'), false)
+})
+
+test('the assistant page is open to every signed-in staff role', () => {
+  const page = readFileSync(new URL('../../../app/admin/assistant/page.tsx', import.meta.url), 'utf8')
+  assert.equal(page.includes('requireOperatorOrEmployee()'), true)
+})
+
+test('the admin home shows the assistant banner at the very top, with no duplicate card', () => {
+  const page = readFileSync(new URL('../../../app/admin/page.tsx', import.meta.url), 'utf8')
+  const banner = page.indexOf('<AssistantBanner />')
+  assert.ok(banner > 0, 'banner is rendered')
+  assert.ok(banner < page.indexOf('<OperationsHome'), 'banner comes before the dashboard')
+  assert.equal(page.includes("href: '/admin/assistant'"), false, 'bottom card removed')
+  const bannerSrc = readFileSync(new URL('../../../components/admin/AssistantBanner.tsx', import.meta.url), 'utf8')
+  assert.equal(bannerSrc.includes('href="/admin/assistant"'), true)
+  assert.equal(/\bVS\b/.test(bannerSrc), false)
+})
+
+test('the assistant is named Kupenda in the admin home, header and assistant page', () => {
+  const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8')
+  const banner = read('../../../components/admin/AssistantBanner.tsx')
+  assert.equal(banner.includes('Tell Kupenda what happened'), true)
+  assert.equal(banner.includes('Ask Kupenda'), true)
+  const layout = read('../../../app/admin/layout.tsx')
+  assert.equal(layout.includes('data-testid="header-assistant"'), true)
+  const page = read('../../../app/admin/assistant/page.tsx')
+  assert.equal(page.includes('Ask Kupenda</h1>'), true)
+  for (const src of [banner, layout, page]) {
+    assert.equal(/Tell the [Aa]ssistant/.test(src), false)
+    assert.equal(/\bVS\b/.test(src), false)
+  }
+})
