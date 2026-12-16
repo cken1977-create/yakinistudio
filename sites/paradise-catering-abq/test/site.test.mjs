@@ -225,7 +225,10 @@ function assertDefaultPage(html) {
   assert.match(order, /Call to order: <a href="tel:\+15058959558">\(505\) 895-9558<\/a>/);
   assert.match(order, /href="tel:\+15058959558"/);
   assert.doesNotMatch(order, /href="sms:/);
-  assert.match(html, /<a class="btn" href="#order">Order Now<\/a>/);
+  // The single "Order Now" button was replaced by two equal hero choices (Clarence, Dec 15 9:15 PM).
+  assert.match(html, /<a class="btn hero-choice" href="#plates">[\s\S]*?Order Plates[\s\S]*?<\/a>/);
+  assert.match(html, /<a class="btn hero-choice hero-choice-catering" href="#catering">[\s\S]*?>Catering<[\s\S]*?<\/a>/);
+  assert.doesNotMatch(html, />Order Now<\/a>/);
 }
 
 test("built page, indexing flag, and cart checkout", async () => {
@@ -362,4 +365,59 @@ test("(505) 895-9558 is the only phone number on the site, and there is no texti
   assert.match(html, /Call to order: <a href="tel:\+15058959558">\(505\) 895-9558<\/a>/);
   assert.doesNotMatch(html, /aria-label="Text /);
   assert.doesNotMatch(html, />Text</);
+});
+
+test("hero offers two equal choices, Order Plates and Catering", async () => {
+  await runBuild();
+  const html = await readFile(indexPath, "utf8");
+  const hero = html.slice(html.indexOf('class="hero-choices"'), html.indexOf('class="hero-textline"'));
+  assert.ok(hero.includes('href="#plates"') && hero.includes("Order Plates"), "hero has Order Plates");
+  assert.ok(hero.includes('href="#catering"') && hero.includes(">Catering<"), "hero has Catering");
+  assert.match(html, /id="plates"/);
+  assert.match(html, /id="catering"/);
+});
+
+test("sticky top nav links to Plates, Bowls, Add-ons, Made with these hands, Catering and Order", async () => {
+  await runBuild();
+  const html = await readFile(indexPath, "utf8");
+  const start = html.indexOf('<header class="topnav"');
+  assert.ok(start > 0, "top nav exists");
+  const nav = html.slice(start, html.indexOf("</header>", start));
+  for (const [href, label] of [["#plates", "Plates"], ["#bowls", "Bowls"], ["#addons", "Add-ons"], ["#hands", "Made with these hands"], ["#catering", "Catering"], ["#order", "Order"]]) {
+    assert.ok(nav.includes('href="' + href + '"'), "nav links to " + href);
+    assert.ok(nav.includes(">" + label + "<"), "nav shows " + label);
+    assert.match(html, new RegExp('id="' + href.slice(1) + '"'), "target " + href + " exists");
+  }
+  assert.ok(nav.includes('id="topnav-cart"'), "nav has the cart");
+  assert.ok(nav.includes('id="topnav-toggle"'), "nav has a phone menu button");
+});
+
+test("Made with these hands uses only Clarence's real food photos and video", async () => {
+  await runBuild();
+  const html = await readFile(indexPath, "utf8");
+  const start = html.indexOf('<section id="hands"');
+  assert.ok(start > 0, "hands section exists");
+  const sec = html.slice(start, html.indexOf("</section>", start));
+  assert.ok(sec.includes("Made with these hands"));
+  assert.ok(sec.includes("From our kitchen and our catering events"));
+  assert.ok(start < html.indexOf('<section id="plates">'), "hands sits before Plates");
+  const imgs = [...sec.matchAll(/src="(hands\/[^"]+)"/g)].map((m) => m[1]);
+  assert.ok(new Set(imgs).size >= 8, "at least 8 real stills");
+  assert.ok(sec.includes("<video"), "hands includes his food video");
+  assert.doesNotMatch(sec, /images\/(drink|dessert)-/);
+  assert.doesNotMatch(sec, /catering-bg\//);
+  assert.doesNotMatch(sec, /\bAI\b/);
+  for (const f of new Set(imgs)) await readFile(join(root, "public", f));
+});
+
+test("catering section top has an intro, Start your catering order, and the crossfading backgrounds", async () => {
+  await runBuild();
+  const html = await readFile(indexPath, "utf8");
+  const start = html.indexOf('<section id="catering"');
+  const sec = html.slice(start, html.indexOf('id="catering-details"', start));
+  assert.ok(sec.includes('<a class="btn catering-start" href="#catering-details">Start your catering order</a>'));
+  assert.equal((sec.match(/class="cb-slide/g) || []).length, 4);
+  assert.ok(sec.includes("Call to order:"));
+  for (let i = 1; i <= 4; i++) await readFile(join(root, "public", "catering-bg", "catering-bg-" + i + ".webp"));
+  await readFile(join(root, "public", "nav.js"));
 });

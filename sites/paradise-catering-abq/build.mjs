@@ -289,7 +289,6 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
         outline: 3px solid var(--gold);
         outline-offset: 3px;
       }
-      [id] { scroll-margin-top: 16px; }
       .skip {
         position: absolute;
         left: 12px;
@@ -1253,11 +1252,166 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
       .cart-modal-price { margin: 0 0 12px; color: var(--gold); font-weight: 700; }
       .cart-modal .btn { border: 0; cursor: pointer; margin-top: 6px; }
       body.cart-locked { overflow: hidden; }
+
+      /* sticky top nav */
+      [id] { scroll-margin-top: 80px; }
+      .topnav {
+        position: sticky; top: 0; z-index: 60;
+        background: rgba(15, 15, 15, 0.92);
+        -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--line);
+      }
+      .topnav-bar {
+        display: flex; align-items: center; gap: 10px;
+        max-width: 1200px; margin: 0 auto; padding: 8px 14px; min-height: 58px;
+      }
+      .topnav-brand {
+        font-family: var(--display); font-size: 1.25rem; letter-spacing: 0.06em;
+        color: var(--cream); text-decoration: none; text-transform: uppercase; margin-right: auto; white-space: nowrap;
+      }
+      .topnav-brand small { color: var(--gold); font-size: 0.85em; }
+      .topnav-menu a, .topnav-cart, .topnav-toggle {
+        font-family: var(--mono, var(--display)); font-size: 0.86rem; letter-spacing: 0.08em; text-transform: uppercase;
+        color: var(--cream); text-decoration: none;
+      }
+      .topnav-cart, .topnav-toggle {
+        background: transparent; border: 1px solid var(--line); border-radius: 6px; cursor: pointer;
+        min-height: 42px; padding: 8px 12px; display: inline-flex; align-items: center; gap: 6px;
+      }
+      .topnav-cart-count {
+        display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px;
+        border-radius: 11px; background: var(--orange); color: var(--ink); font-weight: 700;
+      }
+      .topnav-cart { display: none; }
+      html.js .topnav-cart { display: inline-flex; }
+      .topnav-order { color: var(--gold) !important; }
+      .tt-bars, .tt-bars::before, .tt-bars::after { display: block; width: 16px; height: 2px; background: var(--gold); position: relative; }
+      .tt-bars::before, .tt-bars::after { content: ""; position: absolute; left: 0; }
+      .tt-bars::before { top: -5px; } .tt-bars::after { top: 5px; }
+      @media (max-width: 899px) {
+        .topnav-menu {
+          display: none; position: absolute; left: 0; right: 0; top: 100%;
+          flex-direction: column; background: #0F0F0F; border-bottom: 1px solid var(--line);
+          padding: 6px 14px 12px;
+        }
+        .topnav.open .topnav-menu { display: flex; }
+        .topnav-menu a { padding: 14px 4px; border-bottom: 1px solid var(--line); font-size: 1rem; }
+        .topnav-menu a:last-child { border-bottom: 0; }
+      }
+      @media (min-width: 900px) {
+        .topnav-toggle { display: none; }
+        .topnav-menu { display: flex; align-items: center; gap: 22px; }
+        .topnav-menu a:hover { color: var(--gold); }
+      }
+
+      /* hero choices */
+      .hero-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0 12px; }
+      .hero-choice {
+        flex-direction: column; gap: 2px; min-height: 104px; padding: 14px 10px; text-align: center; text-decoration: none;
+        border-radius: 10px;
+        background: linear-gradient(180deg, #E0602A 0%, var(--orange) 55%, #B9431A 100%);
+        box-shadow: 0 10px 30px rgba(212, 84, 31, 0.35), inset 0 1px 0 rgba(251, 235, 217, 0.25);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+      .hero-choice:hover, .hero-choice:focus-visible { transform: translateY(-2px); box-shadow: 0 14px 36px rgba(212, 84, 31, 0.5); }
+      .hero-choice-catering {
+        background: linear-gradient(180deg, #1F1A14 0%, var(--panel) 100%);
+        border-color: var(--gold); color: var(--cream);
+        box-shadow: 0 10px 30px rgba(227, 169, 72, 0.18), inset 0 1px 0 rgba(227, 169, 72, 0.25);
+      }
+      .hero-choice .hc-kicker { font-family: var(--mono, var(--display)); font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.85; }
+      .hero-choice .hc-title { font-size: clamp(1.35rem, 5.6vw, 1.9rem); line-height: 1; text-transform: uppercase; }
+      .hero-choice-catering .hc-title { color: var(--gold); }
+      .hero-choice .hc-note { font-family: var(--body, inherit); font-size: 0.78rem; letter-spacing: 0.02em; text-transform: none; opacity: 0.85; }
+      @media (max-width: 359px) { .hero-choices { grid-template-columns: 1fr; } }
+
+      /* made with these hands */
+      .hands { background: var(--ink); padding: 56px 0 64px; border-top: 1px solid var(--line); overflow: hidden; }
+      .hands-head { max-width: 1200px; margin: 0 auto 24px; padding: 0 16px; }
+      .hands-head h2 { margin: 6px 0 10px; }
+      .hands-grid {
+        display: grid; gap: 8px; padding: 0 8px; max-width: 1600px; margin: 0 auto;
+        grid-template-columns: repeat(2, 1fr); grid-auto-rows: 46vw;
+      }
+      .hands-tile { position: relative; margin: 0; overflow: hidden; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); }
+      .hands-tile picture, .hands-tile img, .hands-video video { display: block; width: 100%; height: 100%; object-fit: cover; }
+      .hands-tile img, .hands-video video { transition: transform 1.2s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.6s ease; }
+      .hands-tile::after {
+        content: ""; position: absolute; inset: 0; pointer-events: none;
+        background: linear-gradient(180deg, rgba(15, 15, 15, 0) 55%, rgba(15, 15, 15, 0.55) 100%);
+      }
+      @media (hover: hover) {
+        .hands-tile:hover img, .hands-tile:hover video { transform: scale(1.08); filter: saturate(1.12) contrast(1.04); }
+      }
+      .ht-a { grid-row: span 2; }
+      .ht-c { grid-column: span 2; grid-row: span 2; }
+      .ht-d { grid-row: span 2; }
+      @supports (animation-timeline: view()) {
+        @media (prefers-reduced-motion: no-preference) {
+          .hands-tile { animation: hands-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+          .hands-tile img { animation: hands-drift linear both; animation-timeline: view(); animation-range: entry 0% exit 100%; }
+        }
+      }
+      @keyframes hands-rise { from { opacity: 0; transform: translateY(36px) scale(0.96); } to { opacity: 1; transform: none; } }
+      @keyframes hands-drift { from { transform: scale(1.12) translateY(-2%); } to { transform: scale(1.02) translateY(2%); } }
+      @media (min-width: 900px) {
+        .hands-grid { grid-template-columns: repeat(4, 1fr); grid-auto-rows: 230px; gap: 10px; padding: 0 10px; }
+        .ht-b { grid-column: span 2; }
+        .ht-e { grid-row: span 2; }
+        .ht-i { grid-column: span 2; }
+      }
+
+      /* catering top with background */
+      #catering { padding-top: 0; }
+      .catering-hero { position: relative; isolation: isolate; overflow: hidden; padding: 88px 0 72px; border-bottom: 1px solid var(--line); }
+      .catering-bg, .catering-shade { position: absolute; inset: 0; z-index: -1; }
+      .cb-slide { position: absolute; inset: 0; opacity: 0; transition: opacity 1.8s ease; }
+      .cb-slide.on { opacity: 1; }
+      .cb-slide picture, .cb-slide img { display: block; width: 100%; height: 100%; object-fit: cover; }
+      .cb-slide.on img { animation: cb-zoom 8s linear both; }
+      @keyframes cb-zoom { from { transform: scale(1); } to { transform: scale(1.06); } }
+      .catering-shade {
+        background:
+          linear-gradient(90deg, rgba(15, 15, 15, 0.94) 0%, rgba(15, 15, 15, 0.82) 55%, rgba(15, 15, 15, 0.6) 100%),
+          linear-gradient(180deg, rgba(15, 15, 15, 0.6) 0%, rgba(15, 15, 15, 0.2) 50%, rgba(15, 15, 15, 0.95) 100%);
+      }
+      .catering-intro { position: relative; max-width: 1200px; }
+      .catering-intro h2 { text-shadow: 0 2px 16px rgba(0, 0, 0, 0.8); }
+      .catering-lead { max-width: 560px; color: var(--cream); font-size: 1.08rem; margin: 0 0 22px; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9); }
+      .catering-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
+      .catering-start { width: auto; min-width: 260px; border-radius: 8px; box-shadow: 0 10px 30px rgba(212, 84, 31, 0.4); text-decoration: none; }
+      .catering-call { margin: 0; color: var(--cream); }
+      .catering-call a { color: var(--gold); text-underline-offset: 4px; }
+      #catering-details { padding-top: 40px; }
+      @media (max-width: 639px) {
+        .catering-hero { padding: 64px 0 52px; }
+        .catering-shade { background: linear-gradient(180deg, rgba(15, 15, 15, 0.82) 0%, rgba(15, 15, 15, 0.78) 60%, rgba(15, 15, 15, 0.96) 100%); }
+        .catering-start { width: 100%; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .cb-slide.on img { animation: none; }
+        .hands-tile img, .hands-video video { transition: none; }
+      }
     </style>
   </head>
   <body>
     <div class="intro" aria-hidden="true"><i class="cu-top"></i><i class="cu-bot"></i><span class="flare"></span></div>
     <a class="skip" href="#order">Skip to order</a>
+    <header class="topnav" id="topnav">
+      <div class="topnav-bar">
+        <a class="topnav-brand" href="#top"><span>Paradise Catering</span> <small>ABQ</small></a>
+        <nav class="topnav-menu" id="topnav-menu" aria-label="Main">
+          <a href="#plates">Plates</a>
+          <a href="#bowls">Bowls</a>
+          <a href="#addons">Add-ons</a>
+          <a href="#hands">Made with these hands</a>
+          <a href="#catering">Catering</a>
+          <a href="#order" class="topnav-order">Order</a>
+        </nav>
+        <button type="button" class="topnav-cart" id="topnav-cart" aria-haspopup="dialog" aria-controls="cart-drawer">Cart <span class="topnav-cart-count" id="topnav-cart-count">0</span></button>
+        <button type="button" class="topnav-toggle" id="topnav-toggle" aria-expanded="false" aria-controls="topnav-menu"><span class="tt-bars" aria-hidden="true"></span>Menu</button>
+      </div>
+    </header>
     <main>
       <section class="hero" id="top" aria-labelledby="page-title">
         <div class="layer-back" aria-hidden="true">
@@ -1291,7 +1445,10 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
               ${orderNotice()}
               <h1 id="page-title"><span class="line line-a"><span class="w" style="--i:0">Smoked</span> <span class="w" style="--i:1">&amp;</span> <span class="w accent" style="--i:2" data-t="fire-grilled.">fire-grilled.</span></span> <span class="line line-b"><span class="w" style="--i:3">Plated</span> <span class="w" style="--i:4">for</span> <span class="w" style="--i:5">the</span> <span class="w" style="--i:6">people</span> <span class="w" style="--i:7">you</span> <span class="w" style="--i:8">love.</span></span></h1>
               <p class="sub">Plates, bowls, and catering for pickup in Albuquerque.</p>
-              <a class="btn" href="#order">Order Now</a>
+              <div class="hero-choices" role="group" aria-label="Choose what to order">
+                <a class="btn hero-choice" href="#plates"><span class="hc-kicker">Weekend pickup</span><span class="hc-title">Order Plates</span><span class="hc-note">Plates &amp; bowls</span></a>
+                <a class="btn hero-choice hero-choice-catering" href="#catering"><span class="hc-kicker">Events &amp; parties</span><span class="hc-title">Catering</span><span class="hc-note">Spreads for a crowd</span></a>
+              </div>
               <p class="hero-textline">Call to order: <a href="${tel}">${phone}</a></p>
             </div>
           </div>
@@ -1303,6 +1460,71 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
           ${marqueeGroup(cfg, true)}
         </div>
       </div>
+      <section id="hands" class="hands" aria-labelledby="hands-title">
+        <div class="hands-head">
+          <p class="eyebrow">From our kitchen and our catering events</p>
+          <h2 id="hands-title">Made with these hands</h2>
+          <div class="bar" aria-hidden="true"></div>
+          <p class="lede">Real food, cooked by Clarence. Weekend plates and bowls are on the menu below; some dishes shown here are from our catering events.</p>
+        </div>
+        <div class="hands-grid">
+          <figure class="hands-tile ht-a">
+            <picture>
+              <source type="image/webp" srcset="hands/hands-bayou-stuffed-chicken.webp">
+              <img src="hands/hands-bayou-stuffed-chicken.jpg" alt="Bayou Stuffed Chicken plate with garlic toast on a white plate on dark wood" loading="lazy" decoding="async">
+            </picture>
+          </figure>
+          <figure class="hands-tile ht-b">
+            <picture>
+              <source type="image/webp" srcset="hands/hands-salmon-shrimp.webp">
+              <img src="hands/hands-salmon-shrimp.jpg" alt="Jerk Honey Butter Glazed Salmon with blackened shrimp over turmeric basil rice" loading="lazy" decoding="async">
+            </picture>
+          </figure>
+          <figure class="hands-tile ht-c">
+            <picture>
+              <source type="image/webp" srcset="hands/hands-red-beans.webp">
+              <img src="hands/hands-red-beans.jpg" alt="Red beans and rice with a grilled sausage link, fried fish and fried shrimp in a white bowl on dark wood" loading="lazy" decoding="async">
+            </picture>
+          </figure>
+          <figure class="hands-tile hands-video ht-d">
+            <video muted loop playsinline preload="none" poster="hero/poster.jpg" width="720" height="1280" aria-label="Clarence's food video from the Paradise Catering ABQ kitchen" data-mp4="hero/hero.mp4" data-webm="hero/hero.webm">
+              <source src="hero/hero.webm" type="video/webm">
+              <source src="hero/hero.mp4" type="video/mp4">
+            </video>
+          </figure>
+          <figure class="hands-tile ht-e">
+            <picture>
+              <source type="image/webp" srcset="hands/hands-sausage-rice.webp">
+              <img src="hands/hands-sausage-rice.jpg" alt="Grilled sausage over rice in a savory sauce, topped with green onion" loading="lazy" decoding="async">
+            </picture>
+          </figure>
+          <figure class="hands-tile ht-f">
+            <picture>
+              <source type="image/webp" srcset="hands/hands-video-salmon.webp">
+              <img src="hands/hands-video-salmon.jpg" alt="Close view of glazed salmon with blackened shrimp from the kitchen video" loading="lazy" decoding="async">
+            </picture>
+          </figure>
+          <figure class="hands-tile ht-g">
+            <picture>
+              <source type="image/webp" srcset="hands/hands-greens-yams.webp">
+              <img src="hands/hands-greens-yams.jpg" alt="Smothered greens and yams on a white plate" loading="lazy" decoding="async">
+            </picture>
+          </figure>
+          <figure class="hands-tile ht-h">
+            <picture>
+              <source type="image/webp" srcset="hands/hands-video-red-beans.webp">
+              <img src="hands/hands-video-red-beans.jpg" alt="Close view of fried fish and shrimp over red beans and rice from the kitchen video" loading="lazy" decoding="async">
+            </picture>
+          </figure>
+          <figure class="hands-tile ht-i">
+            <picture>
+              <source type="image/webp" srcset="hands/hands-video-greens.webp">
+              <img src="hands/hands-video-greens.jpg" alt="Close view of smothered greens and yams from the kitchen video" loading="lazy" decoding="async">
+            </picture>
+          </figure>
+        </div>
+      </section>
+
       <section id="plates">
         <div class="wrap">
           <p class="eyebrow">This week's menu</p>
@@ -1518,10 +1740,48 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
       </section>
 
       <section id="catering">
-        <div class="wrap">
-          <h2>Catering</h2>
-          <div class="bar" aria-hidden="true"></div>
-          <p class="lede">Paradise Catering ABQ — chef-driven catering in Albuquerque</p>
+        <div class="catering-hero">
+          <div class="catering-bg" aria-hidden="true">
+          <div class="cb-slide on">
+            <picture>
+              <source type="image/webp" srcset="catering-bg/catering-bg-1-800.webp 800w, catering-bg/catering-bg-1.webp 1280w" sizes="100vw">
+              <img src="catering-bg/catering-bg-1.jpg" srcset="catering-bg/catering-bg-1-800.jpg 800w, catering-bg/catering-bg-1.jpg 1280w" sizes="100vw" width="1280" height="720" alt="" loading="lazy" decoding="async">
+            </picture>
+          </div>
+          <div class="cb-slide">
+            <picture>
+              <source type="image/webp" srcset="catering-bg/catering-bg-2-800.webp 800w, catering-bg/catering-bg-2.webp 1280w" sizes="100vw">
+              <img src="catering-bg/catering-bg-2.jpg" srcset="catering-bg/catering-bg-2-800.jpg 800w, catering-bg/catering-bg-2.jpg 1280w" sizes="100vw" width="1280" height="720" alt="" loading="lazy" decoding="async">
+            </picture>
+          </div>
+          <div class="cb-slide">
+            <picture>
+              <source type="image/webp" srcset="catering-bg/catering-bg-3-800.webp 800w, catering-bg/catering-bg-3.webp 1280w" sizes="100vw">
+              <img src="catering-bg/catering-bg-3.jpg" srcset="catering-bg/catering-bg-3-800.jpg 800w, catering-bg/catering-bg-3.jpg 1280w" sizes="100vw" width="1280" height="720" alt="" loading="lazy" decoding="async">
+            </picture>
+          </div>
+          <div class="cb-slide">
+            <picture>
+              <source type="image/webp" srcset="catering-bg/catering-bg-4-800.webp 800w, catering-bg/catering-bg-4.webp 1280w" sizes="100vw">
+              <img src="catering-bg/catering-bg-4.jpg" srcset="catering-bg/catering-bg-4-800.jpg 800w, catering-bg/catering-bg-4.jpg 1280w" sizes="100vw" width="1280" height="720" alt="" loading="lazy" decoding="async">
+            </picture>
+          </div>
+          </div>
+          <div class="catering-shade" aria-hidden="true"></div>
+          <div class="wrap catering-intro">
+            <p class="eyebrow">Catering for events in Albuquerque</p>
+            <h2>Catering</h2>
+            <div class="bar" aria-hidden="true"></div>
+            <p class="lede">Paradise Catering ABQ — chef-driven catering in Albuquerque</p>
+            <p class="catering-lead">Weddings, corporate lunches, church events and family celebrations. Pick a themed spread and a service style, and we build the menu around your event and guest count.</p>
+            <div class="catering-actions">
+              <a class="btn catering-start" href="#catering-details">Start your catering order</a>
+              <p class="catering-call">Call to order: <a href="${tel}">${phone}</a></p>
+            </div>
+          </div>
+        </div>
+        <div class="wrap" id="catering-details">
+          <h3 class="group">What we cater</h3>
           <ul class="pillars">
             <li>Smoked &amp; Fire-Grilled Chicken Spreads</li>
             <li>Southern Creole / Bayou Specialties</li>
@@ -1605,6 +1865,7 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
       </div>
     </footer>
     <script src="hero.js" defer></script>
+    <script src="nav.js" defer></script>
     <button type="button" class="cart-fab" id="cart-fab" aria-haspopup="dialog" aria-controls="cart-drawer">Cart <span class="cart-count" id="cart-count">0</span></button>
     <div class="cart-overlay" id="cart-overlay" hidden></div>
     <aside class="cart-drawer" id="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-title" hidden>
@@ -1697,6 +1958,39 @@ const COPIES = [
   ["assets/favicon.svg", "public/favicon.svg"],
   ["assets/hero.js", "public/hero.js"],
   ["assets/cart.js", "public/cart.js"],
+  ["assets/nav.js", "public/nav.js"],
+  ["assets/hands/hands-bayou-stuffed-chicken.jpg", "public/hands/hands-bayou-stuffed-chicken.jpg"],
+  ["assets/hands/hands-bayou-stuffed-chicken.webp", "public/hands/hands-bayou-stuffed-chicken.webp"],
+  ["assets/hands/hands-salmon-shrimp.jpg", "public/hands/hands-salmon-shrimp.jpg"],
+  ["assets/hands/hands-salmon-shrimp.webp", "public/hands/hands-salmon-shrimp.webp"],
+  ["assets/hands/hands-red-beans.jpg", "public/hands/hands-red-beans.jpg"],
+  ["assets/hands/hands-red-beans.webp", "public/hands/hands-red-beans.webp"],
+  ["assets/hands/hands-sausage-rice.jpg", "public/hands/hands-sausage-rice.jpg"],
+  ["assets/hands/hands-sausage-rice.webp", "public/hands/hands-sausage-rice.webp"],
+  ["assets/hands/hands-greens-yams.jpg", "public/hands/hands-greens-yams.jpg"],
+  ["assets/hands/hands-greens-yams.webp", "public/hands/hands-greens-yams.webp"],
+  ["assets/hands/hands-video-salmon.jpg", "public/hands/hands-video-salmon.jpg"],
+  ["assets/hands/hands-video-salmon.webp", "public/hands/hands-video-salmon.webp"],
+  ["assets/hands/hands-video-red-beans.jpg", "public/hands/hands-video-red-beans.jpg"],
+  ["assets/hands/hands-video-red-beans.webp", "public/hands/hands-video-red-beans.webp"],
+  ["assets/hands/hands-video-greens.jpg", "public/hands/hands-video-greens.jpg"],
+  ["assets/hands/hands-video-greens.webp", "public/hands/hands-video-greens.webp"],
+  ["assets/catering-bg/catering-bg-1.jpg", "public/catering-bg/catering-bg-1.jpg"],
+  ["assets/catering-bg/catering-bg-1.webp", "public/catering-bg/catering-bg-1.webp"],
+  ["assets/catering-bg/catering-bg-1-800.jpg", "public/catering-bg/catering-bg-1-800.jpg"],
+  ["assets/catering-bg/catering-bg-1-800.webp", "public/catering-bg/catering-bg-1-800.webp"],
+  ["assets/catering-bg/catering-bg-2.jpg", "public/catering-bg/catering-bg-2.jpg"],
+  ["assets/catering-bg/catering-bg-2.webp", "public/catering-bg/catering-bg-2.webp"],
+  ["assets/catering-bg/catering-bg-2-800.jpg", "public/catering-bg/catering-bg-2-800.jpg"],
+  ["assets/catering-bg/catering-bg-2-800.webp", "public/catering-bg/catering-bg-2-800.webp"],
+  ["assets/catering-bg/catering-bg-3.jpg", "public/catering-bg/catering-bg-3.jpg"],
+  ["assets/catering-bg/catering-bg-3.webp", "public/catering-bg/catering-bg-3.webp"],
+  ["assets/catering-bg/catering-bg-3-800.jpg", "public/catering-bg/catering-bg-3-800.jpg"],
+  ["assets/catering-bg/catering-bg-3-800.webp", "public/catering-bg/catering-bg-3-800.webp"],
+  ["assets/catering-bg/catering-bg-4.jpg", "public/catering-bg/catering-bg-4.jpg"],
+  ["assets/catering-bg/catering-bg-4.webp", "public/catering-bg/catering-bg-4.webp"],
+  ["assets/catering-bg/catering-bg-4-800.jpg", "public/catering-bg/catering-bg-4-800.jpg"],
+  ["assets/catering-bg/catering-bg-4-800.webp", "public/catering-bg/catering-bg-4-800.webp"],
   ["assets/hero/hero.mp4", "public/hero/hero.mp4"],
   ["assets/hero/hero.webm", "public/hero/hero.webm"],
   ["assets/hero/poster.jpg", "public/hero/poster.jpg"],
@@ -1711,6 +2005,8 @@ export async function build(cfg = valuesFrom(fileConfig)) {
   await mkdir(join(out, "images"), { recursive: true });
   await mkdir(join(out, "fonts"), { recursive: true });
   await mkdir(join(out, "hero"), { recursive: true });
+  await mkdir(join(out, "hands"), { recursive: true });
+  await mkdir(join(out, "catering-bg"), { recursive: true });
   for (const [from, to] of COPIES) {
     await cp(join(root, from), join(root, to));
   }
