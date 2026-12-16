@@ -178,8 +178,8 @@ export const CLASSIFICATION_LABELS: Record<PersonalClassification | 'unclassifie
   due_from_officer: 'Due from officer (1150; anything else)',
 }
 
-export type CodingRowInput = { accountId: string; fundId: string; amount: string; functionalClass: string; payeeId: string; description: string }
-export type CodingLine = { account_id: string; fund_id: string; amount_cents: number; functional_class: string | null; payee_id: string | null; description: string | null }
+export type CodingRowInput = { accountId: string; fundId: string; amount: string; functionalClass: string; payeeId: string; description: string; budgetLineId?: string }
+export type CodingLine = { account_id: string; fund_id: string; amount_cents: number; functional_class: string | null; payee_id: string | null; description: string | null; budget_line_id: string | null }
 
 /** Form rows -> lines for the coding function. All amounts positive; they must add up to the bank line. */
 export function parseCodingRows(rows: CodingRowInput[], bankAmountCents: number): { lines: CodingLine[]; errors: string[] } {
@@ -200,6 +200,7 @@ export function parseCodingRows(rows: CodingRowInput[], bankAmountCents: number)
     lines.push({
       account_id: r.accountId, fund_id: r.fundId, amount_cents: cents ?? 0,
       functional_class: r.functionalClass || null, payee_id: r.payeeId || null, description: r.description.trim() || null,
+      budget_line_id: r.budgetLineId || null,
     })
   })
   if (lines.length === 0) errors.push('Add at least one line')

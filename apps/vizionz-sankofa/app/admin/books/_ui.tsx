@@ -38,6 +38,9 @@ export function BooksShell({ title, trail, role, msg, error, children }: {
         <Link href="/admin/books">Overview</Link>
         <Link href="/admin/books/entries/new">New entry</Link>
         <Link href="/admin/books/banking">Banking</Link>
+        <Link href="/admin/books/grants">Grants</Link>
+        <Link href="/admin/books/bills">Bills</Link>
+        <Link href="/admin/books/allocations">Splits</Link>
         <Link href="/admin/books/periods">Months</Link>
         <Link href="/admin/books/trial-balance">Trial balance</Link>
       </nav>

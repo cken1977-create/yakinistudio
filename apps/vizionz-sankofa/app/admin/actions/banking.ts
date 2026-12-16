@@ -93,6 +93,7 @@ export async function codeBankLine(fd: FormData): Promise<void> {
     rows.push({
       accountId: text(fd, 'account_' + i), fundId: text(fd, 'fund_' + i), amount: text(fd, 'amount_' + i),
       functionalClass: text(fd, 'class_' + i), payeeId: text(fd, 'payee_' + i), description: text(fd, 'desc_' + i),
+      budgetLineId: UUID.test(text(fd, 'budget_' + i)) ? text(fd, 'budget_' + i) : '',
     })
   }
   const { lines, errors } = parseCodingRows(rows, Number(txn.amount_cents))
@@ -176,7 +177,7 @@ export async function uploadSupportDocument(fd: FormData): Promise<void> {
   const after = backPath(fd, '/admin/books/banking')
   const file = fd.get('file')
   const column = owner === 'bank_line' ? 'bank_transaction_id' : owner === 'personal_transfer' ? 'personal_transfer_id'
-    : owner === 'entry' ? 'journal_entry_id' : null
+    : owner === 'entry' ? 'journal_entry_id' : owner === 'bill' ? 'bill_id' : owner === 'requisition' ? 'requisition_id' : null
   if (!column || !UUID.test(ownerId)) back(after, 'error', 'Unknown record')
   if (!DOC_TYPES.includes(docType)) back(after, 'error', 'Choose what the document is')
   if (!(file instanceof File) || file.size === 0) back(after, 'error', 'Choose a file')

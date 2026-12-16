@@ -69,7 +69,7 @@ INSERT INTO public.grants (id, name, slug, status) VALUES
 ON CONFLICT DO NOTHING;
 
 -- ─── Chart of accounts and funds (as the migration owner) ───────────────────
-SELECT vs_test.ok((SELECT count(*) = 51 FROM vs_fin_accounts WHERE code NOT IN ('1170', '2170')), 'starting chart of accounts has 51 accounts (Phase 1 adds 1170 and 2170)');
+SELECT vs_test.ok((SELECT count(*) = 51 FROM vs_fin_accounts WHERE code NOT IN ('1170', '2170', '2120')), 'starting chart of accounts has 51 accounts (Phase 1 adds 1170 and 2170, Phase 3 adds 2120)');
 SELECT vs_test.ok((SELECT array_agg(code ORDER BY code) = ARRAY['1150','1190','2900','3900']
   FROM vs_fin_accounts WHERE is_holding), 'holding accounts are due-from-officer, unknown transfer, suspense and opening balance');
 SELECT vs_test.ok(NOT EXISTS (SELECT 1 FROM vs_fin_accounts WHERE account_type = 'expense' AND form_990_ref IS NULL),
@@ -102,7 +102,7 @@ SELECT vs_test.login('00000000-0000-0000-0000-0000000000f1', 'test.pending@examp
 SELECT vs_test.ok(vs_fin_role() IS NULL AND (SELECT count(*) = 0 FROM vs_fin_accounts),
   'a finance row does nothing for a login that is still pending');
 SELECT vs_test.login('00000000-0000-0000-0000-000000000b05', 'fin.reviewer@example.test');
-SELECT vs_test.ok((SELECT count(*) = 51 FROM vs_fin_accounts WHERE code NOT IN ('1170', '2170')), 'the reviewer can read the chart of accounts');
+SELECT vs_test.ok((SELECT count(*) = 51 FROM vs_fin_accounts WHERE code NOT IN ('1170', '2170', '2120')), 'the reviewer can read the chart of accounts');
 SELECT vs_test.fails($$INSERT INTO vs_fin_payees (slug, display_name, payee_kind) VALUES ('rev-payee', 'Reviewer Payee', 'vendor')$$,
   'the reviewer cannot add a payee');
 

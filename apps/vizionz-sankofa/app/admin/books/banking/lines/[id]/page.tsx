@@ -10,7 +10,7 @@ import {
   codeBankLine, recordOwnTransfer, matchExistingEntry, unmatchEntry, flagPersonalTransfer,
   classifyPersonalTransfer, uploadSupportDocument,
 } from '../../../../actions/banking'
-import { loadFinanceContext, loadAccountsAndFunds, firstParam } from '../../../_data'
+import { loadFinanceContext, loadAccountsAndFunds, firstParam, loadBudgetLineOptions } from '../../../_data'
 import { BooksShell, NoFinanceAccess, box, th, td, input, button, quietButton, dangerButton } from '../../../_ui'
 
 export const dynamic = 'force-dynamic'
@@ -50,6 +50,7 @@ export default async function BankLinePage({ params, searchParams }: {
       .eq('amount_cents', -amount).neq('bank_account_id', txn.bank_account_id).gte('posted_on', day(-10)).lte('posted_on', day(10)).limit(20),
     loadAccountsAndFunds(supabase),
   ])
+  const budgetLines = await loadBudgetLineOptions(supabase)
   const matches = (m ?? []) as Match[]
   const active = matches.find((x) => x.active)
   const pt = p as PT | null
@@ -115,7 +116,7 @@ export default async function BankLinePage({ params, searchParams }: {
               <label style={{ fontSize: 13 }}>Memo<input style={input} name="memo" defaultValue={txn.description} /></label>
             </div>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead><tr><th style={th}>{amount < 0 ? 'Paid for (account)' : 'Received for (account)'}</th><th style={th}>Fund</th><th style={th}>Amount</th><th style={th}>Expense class</th><th style={th}>Payee</th><th style={th}>Note</th></tr></thead>
+              <thead><tr><th style={th}>{amount < 0 ? 'Paid for (account)' : 'Received for (account)'}</th><th style={th}>Fund</th><th style={th}>Amount</th><th style={th}>Expense class</th><th style={th}>Grant budget line</th><th style={th}>Payee</th><th style={th}>Note</th></tr></thead>
               <tbody>{Array.from({ length: ROWS }, (_, i) => (
                 <tr key={i}>
                   <td style={td}><select style={input} name={'account_' + i} defaultValue="" aria-label={'Line ' + (i + 1) + ' account'}><option value=""></option>
@@ -125,6 +126,8 @@ export default async function BankLinePage({ params, searchParams }: {
                   <td style={{ ...td, width: 110 }}><input style={input} name={'amount_' + i} defaultValue={i === 0 ? (Math.abs(amount) / 100).toFixed(2) : ''} inputMode="decimal" aria-label={'Line ' + (i + 1) + ' amount'} /></td>
                   <td style={{ ...td, width: 130 }}><select style={input} name={'class_' + i} defaultValue="" aria-label={'Line ' + (i + 1) + ' class'}><option value=""></option>
                     {FUNCTIONAL_CLASSES.map((c) => <option key={c} value={c}>{c}</option>)}</select></td>
+                  <td style={td}><select style={input} name={'budget_' + i} defaultValue="" aria-label={'Line ' + (i + 1) + ' grant budget line'}><option value="">None</option>
+                    {budgetLines.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}</select></td>
                   <td style={td}><select style={input} name={'payee_' + i} defaultValue="" aria-label={'Line ' + (i + 1) + ' payee'}><option value="">Unknown</option>
                     {((payees ?? []) as { id: string; display_name: string }[]).map((x) => <option key={x.id} value={x.id}>{x.display_name}</option>)}</select></td>
                   <td style={td}><input style={input} name={'desc_' + i} aria-label={'Line ' + (i + 1) + ' note'} /></td>

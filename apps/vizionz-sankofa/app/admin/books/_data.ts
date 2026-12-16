@@ -27,6 +27,22 @@ export async function loadAccountsAndFunds(supabase: FinanceContext['supabase'])
   }
 }
 
+export type BudgetLineOption = { id: string; label: string; fund_id: string; approved: boolean }
+
+/** Every award's budget lines, labeled "Award · line" (for the coding and entry forms). */
+export async function loadBudgetLineOptions(supabase: FinanceContext['supabase']): Promise<BudgetLineOption[]> {
+  const { data } = await supabase.from('vs_fin_budget_lines')
+    .select('id, name, sort_order, vs_fin_awards(name, fund_id, budget_status)').order('sort_order')
+  type Row = { id: string; name: string; vs_fin_awards: { name: string; fund_id: string; budget_status: string } | null }
+  return ((data ?? []) as unknown as Row[])
+    .filter((r) => r.vs_fin_awards)
+    .map((r) => ({
+      id: r.id, fund_id: r.vs_fin_awards!.fund_id, approved: r.vs_fin_awards!.budget_status === 'approved',
+      label: r.vs_fin_awards!.name + ' · ' + r.name + (r.vs_fin_awards!.budget_status === 'approved' ? '' : ' (budget not approved)'),
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label))
+}
+
 export function firstParam(v: string | string[] | undefined): string {
   return Array.isArray(v) ? (v[0] ?? '') : (v ?? '')
 }

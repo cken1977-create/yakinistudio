@@ -53,6 +53,7 @@ export async function saveDraft(fd: FormData): Promise<void> {
       accountId: text(fd, 'account_' + i), fundId: text(fd, 'fund_' + i),
       debit: text(fd, 'debit_' + i), credit: text(fd, 'credit_' + i),
       functionalClass: text(fd, 'class_' + i), description: text(fd, 'desc_' + i),
+      budgetLineId: UUID.test(text(fd, 'budget_' + i)) ? text(fd, 'budget_' + i) : '',
     })
   }
   const { lines, errors } = parseLines(rows)
@@ -75,6 +76,7 @@ export async function saveDraft(fd: FormData): Promise<void> {
     const ins = await supabase.from('vs_fin_journal_lines').insert(lines.map((l) => ({
       entry_id: id, line_no: l.lineNo, account_id: l.accountId, fund_id: l.fundId,
       debit_cents: l.debitCents, credit_cents: l.creditCents, functional_class: l.functionalClass, description: l.description,
+      budget_line_id: l.budgetLineId,
     })))
     if (ins.error) back(entryPath(id), 'error', 'The entry was saved but its lines were not: ' + cleanError(ins.error.message))
   }

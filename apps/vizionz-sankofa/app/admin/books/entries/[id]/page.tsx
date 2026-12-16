@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { formatCents } from '@/lib/finance/money'
 import { STATUS_LABELS, entryActions, type EntryStatus } from '@/lib/finance/ledger'
 import { submitEntry, recallEntry, approveEntry, rejectEntry, reverseEntry, deleteDraft } from '../../../actions/books'
-import { loadFinanceContext, loadAccountsAndFunds, firstParam } from '../../_data'
+import { loadFinanceContext, loadAccountsAndFunds, firstParam, loadBudgetLineOptions } from '../../_data'
 import { BooksShell, NoFinanceAccess, box, th, td, num, input, button, quietButton, dangerButton } from '../../_ui'
 import { EntryForm, type FormLine } from '../../_entry-form'
 
@@ -20,7 +20,7 @@ type Entry = {
 }
 type Line = {
   line_no: number; account_id: string; fund_id: string; debit_cents: number; credit_cents: number
-  functional_class: string | null; description: string | null
+  functional_class: string | null; description: string | null; budget_line_id: string | null
 }
 
 const cents = (v: number) => (v ? (v / 100).toFixed(2) : '')
@@ -37,12 +37,13 @@ export default async function EntryPage({ params, searchParams }: {
   const { data: entry } = await supabase.from('vs_fin_journal_entries').select('*').eq('id', id).maybeSingle()
   if (!entry) notFound()
   const e = entry as Entry
-  const [{ data: lineData }, { data: problems }, { data: docs }, { accounts, funds }] = await Promise.all([
-    supabase.from('vs_fin_journal_lines').select('line_no, account_id, fund_id, debit_cents, credit_cents, functional_class, description')
+  const [{ data: lineData }, { data: problems }, { data: docs }, { accounts, funds }, budgetLines] = await Promise.all([
+    supabase.from('vs_fin_journal_lines').select('line_no, account_id, fund_id, debit_cents, credit_cents, functional_class, description, budget_line_id')
       .eq('entry_id', id).order('line_no'),
     supabase.rpc('vs_fin_entry_problems', { p_entry_id: id }),
     supabase.from('vs_fin_documents').select('id, doc_type, file_name, status').eq('journal_entry_id', id),
     loadAccountsAndFunds(supabase),
+    loadBudgetLineOptions(supabase),
   ])
   const lines = (lineData ?? []) as Line[]
   const accountName = new Map(accounts.map((a) => [a.id, a.code + ' · ' + a.name]))
@@ -69,9 +70,9 @@ export default async function EntryPage({ params, searchParams }: {
       </section>
 
       {can.edit ? (
-        <EntryForm entryId={e.id} entryDate={e.entry_date} memo={e.memo} sourceType={e.source_type} accounts={accounts} funds={funds}
+        <EntryForm entryId={e.id} entryDate={e.entry_date} memo={e.memo} sourceType={e.source_type} accounts={accounts} funds={funds} budgetLines={budgetLines}
           lines={lines.map((l): FormLine => ({ account_id: l.account_id, fund_id: l.fund_id, debit: cents(Number(l.debit_cents)),
-            credit: cents(Number(l.credit_cents)), functional_class: l.functional_class ?? '', description: l.description ?? '' }))} />
+            credit: cents(Number(l.credit_cents)), functional_class: l.functional_class ?? '', description: l.description ?? '', budget_line_id: l.budget_line_id ?? '' }))} />
       ) : (
         <section style={box}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>

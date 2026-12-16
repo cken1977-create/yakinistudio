@@ -76,3 +76,13 @@ test('month range and safe file names', () => {
   }
   assert.equal(safeFileName('a..b.pdf'), 'a.b.pdf')
 })
+
+test('coding rows carry the grant budget line, or null when none is chosen', () => {
+  const r = parseCodingRows([
+    { accountId: 'a', fundId: 'f', amount: '75', functionalClass: 'program', payeeId: '', description: '', budgetLineId: 'bl-9' },
+    { accountId: 'b', fundId: 'f', amount: '25', functionalClass: 'program', payeeId: '', description: '' },
+  ], -10000)
+  assert.deepEqual(r.errors, [])
+  assert.equal(r.lines[0].budget_line_id, 'bl-9')
+  assert.equal(r.lines[1].budget_line_id, null)
+})

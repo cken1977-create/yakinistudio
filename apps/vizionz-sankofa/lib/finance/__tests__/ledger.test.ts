@@ -95,3 +95,13 @@ test('period roles and month start', () => {
   assert.equal(monthStart('2026-01-17'), '2026-01-01')
   assert.throws(() => monthStart('Jan 17'))
 })
+
+test('parseLines carries the grant budget line, or null when none is chosen', () => {
+  const { lines, errors } = parseLines([
+    { ...row('rent', 'r', '50', '', 'program'), budgetLineId: 'bl-1' },
+    row('cash', 'r', '', '50'),
+  ])
+  assert.deepEqual(errors, [])
+  assert.equal(lines[0].budgetLineId, 'bl-1')
+  assert.equal(lines[1].budgetLineId, null)
+})
