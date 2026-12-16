@@ -1,8 +1,9 @@
 'use client'
 
-// VIZIONZ SANKOFA · Admin assistant screen
+// VIZIONZ SANKOFA · Kupenda (admin assistant screen)
 //
-// Type or say what happened. The assistant shows a draft in plain words.
+// Ask a question and Kupenda answers with its sources, or type or say what
+// happened. The assistant shows a draft in plain words.
 // Nothing is saved until "Confirm and save" is pressed. Anything unclear
 // comes back as a short question. The microphone is the same browser speech
 // recognition the Intelligence ask box uses.
@@ -18,7 +19,10 @@ type DraftResponse =
   | { status: 'ready'; draft: AssistantDraft; summary: string[]; kind_label: string }
   | { status: 'question'; draft: AssistantDraft; question: string; field: string; options: Option[] }
   | { status: 'unsupported'; message: string }
+  | { status: 'answer'; answer: string; sources: { label: string; href: string }[] }
   | { error: string }
+
+type Answered = { q: string; a: string; sources: { label: string; href: string }[] }
 
 type Turn = { role: 'user' | 'assistant'; text: string }
 
@@ -54,8 +58,20 @@ const FIELD_LABELS: Record<string, string> = {
   intake_notes: 'Notes', title: 'Title', due_on: 'Due', priority: 'Priority', notes: 'Notes', contact_kind: 'Kind',
   organization: 'Organization', phone: 'Phone', relationship_kind: 'Relationship', type: 'Type', subject_type: 'About',
   subject: 'Which one', timeline_kind: 'Kind', summary: 'Summary', details: 'Details', category: 'Category',
+  program: 'Program', public_description: 'Description', who_we_serve: 'Who it serves', eligibility_criteria: 'Eligibility',
+  duration_description: 'Length', start_date: 'Starts', end_date: 'Ends', meeting_schedule: 'Meets', capacity: 'Capacity',
+  cohort_status: 'Cohort status', cohort: 'Cohort', enrolled_at: 'Enrolled on', enrollment_status: 'Enrollment status',
+  service_type: 'Service', delivered_on: 'Date given', units: 'Units', outcome: 'Outcome', assessed_at: 'Assessed on',
+  interval: 'Which assessment', housing: 'Housing (1-5)', family: 'Family (1-5)', employment: 'Employment (1-5)',
+  mental_wellness: 'Mental wellness (1-5)', substance_recovery: 'Substance/recovery (1-5)', social_support: 'Social support (1-5)',
+  doc_category: 'Document type', confidential: 'Confidential (yes/no)', donor_type: 'Donor type', donor: 'Donor',
+  gift_date: 'Gift date', method: 'How given', designation: 'For', duties: 'Duties', qualifications: 'Qualifications',
+  reports_to: 'Reports to', full_name: 'Full name', access_role: 'Role', job_description: 'Job description', handbook: 'Handbook',
+  occurred_on: 'Date', checkin_method: 'How', attendees: 'Who attended', next_steps: 'Next steps', next_checkin_due: 'Next check-in',
+  item: 'Checklist item', obr_status: 'Status', source: 'Where it is',
 }
-const HIDDEN = new Set(['payee_label', 'client_label', 'subject_label', 'payee_note'])
+const HIDDEN = new Set(['payee_label', 'client_label', 'subject_label', 'payee_note', 'program_label', 'cohort_label',
+  'service_type_label', 'donor_label', 'organization_label', 'job_description_label', 'handbook_label', 'item_label'])
 
 export function AssistantClient() {
   const [sessionId, setSessionId] = useState('')
@@ -72,6 +88,7 @@ export function AssistantClient() {
   const [answer, setAnswer] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [saved, setSaved] = useState<{ message: string; href: string; attachment: string | null } | null>(null)
+  const [answers, setAnswers] = useState<Answered[]>([])
   const [listening, setListening] = useState(false)
   const [micMessage, setMicMessage] = useState<string | null>(null)
   const [micSupported, setMicSupported] = useState(false)
@@ -96,6 +113,12 @@ export function AssistantClient() {
         setError('error' in data ? data.error : 'Something went wrong. Nothing was saved.')
         return
       }
+      if ('status' in data && data.status === 'answer') {
+        setAnswers((prev) => [...prev, { q: String(payload.words ?? ''), a: data.answer, sources: data.sources ?? [] }].slice(-10))
+        setResult(null)
+        setWords('')
+        return
+      }
       setResult(data)
       if ('draft' in data) {
         setEdit(data.draft)
@@ -118,7 +141,9 @@ export function AssistantClient() {
     setVia(how)
     setHistory([{ role: 'user', text: t }])
     setAiDraft(null)
-    void ask({ words: t, via: how, history: [] })
+    // Earlier questions and answers on this screen give follow-up questions their context.
+    const qa = answers.slice(-4).flatMap((x) => [{ role: 'user' as const, text: x.q }, { role: 'assistant' as const, text: x.a }])
+    void ask({ words: t, via: how, history: qa })
   }
 
   function answerQuestion(value: string) {
@@ -153,11 +178,11 @@ export function AssistantClient() {
     }
     r.onend = () => {
       setListening(false)
-      if (finalText.trim()) { setMicMessage('Check the words, then press "Make a draft".'); }
+      if (finalText.trim()) { setMicMessage('Check the words, then press "Send".'); }
     }
     recRef.current = r
     setListening(true)
-    setMicMessage('Listening… say what happened.')
+    setMicMessage('Listening… ask or say what happened.')
     try { r.start() } catch { setListening(false); setMicMessage('The microphone did not start. Please type instead.') }
     setVia('voice')
   }
@@ -209,15 +234,15 @@ export function AssistantClient() {
   return (
     <div style={{ maxWidth: 820 }}>
       <div style={box}>
-        <label htmlFor="assistant-words" style={{ display: 'block', fontSize: 20, fontWeight: 600, marginBottom: 8 }}>What happened?</label>
+        <label htmlFor="assistant-words" style={{ display: 'block', fontSize: 20, fontWeight: 600, marginBottom: 8 }}>Ask Kupenda, or tell it what happened</label>
         <p style={{ fontSize: 16, marginTop: 0 }}>
-          Type it in your own words, or press the microphone and say it. For example: “Paid $250 to Gibson for the office electric bill with check 1080” or “Got a $5,000 grant deposit from the city.”
+          Type in your own words, or press the microphone and say it. Ask: “How many people did we serve in 2024?” Or tell it: “Enrolled Maria in the spring Business Builder cohort today.”
         </p>
         <textarea id="assistant-words" value={words} onChange={(e: ChangeEvent<HTMLTextAreaElement>) => { setWords(e.target.value); setVia('text') }}
-          rows={3} style={{ ...field, fontSize: 19 }} placeholder="Say or type what happened" />
+          rows={3} style={{ ...field, fontSize: 19 }} placeholder="Ask a question or say what happened" />
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 12, alignItems: 'center' }}>
           <button type="button" style={primary} disabled={busy || !words.trim()} onClick={() => start(words, via)}>
-            {busy ? 'Working…' : 'Make a draft'}
+            {busy ? 'Working…' : 'Send'}
           </button>
           {micSupported ? (
             <button type="button" style={quiet} onClick={toggleMic} aria-pressed={listening}>
@@ -225,14 +250,33 @@ export function AssistantClient() {
             </button>
           ) : null}
           <label style={{ fontSize: 16 }}>
-            Attach a receipt or photo (optional){' '}
-            <input ref={fileRef} type="file" accept="application/pdf,image/png,image/jpeg,image/heic,image/webp"
+            Attach a file (optional){' '}
+            <input ref={fileRef} type="file" accept="application/pdf,image/png,image/jpeg,image/heic,image/webp,.doc,.docx,.txt"
               onChange={(e: ChangeEvent<HTMLInputElement>) => setFile(e.target.files?.[0] ?? null)} />
           </label>
         </div>
         {micMessage ? <p role="status" style={{ fontSize: 15 }}>{micMessage}</p> : null}
         {file ? <p style={{ fontSize: 15 }}>Attached: {file.name}</p> : null}
       </div>
+
+      {answers.length ? (
+        <div aria-live="polite">
+          {answers.map((x, i) => (
+            <div key={i} style={{ ...box, background: '#F7F5FA' }}>
+              <p style={{ fontSize: 15, color: '#4A4453', marginTop: 0 }}>You asked: {x.q}</p>
+              <div style={{ fontSize: 18, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{x.a}</div>
+              {x.sources.length ? (
+                <p style={{ fontSize: 14, marginBottom: 0 }}>
+                  Sources:{' '}
+                  {x.sources.map((s, j) => (
+                    <span key={j}>{j ? ' · ' : ''}<Link href={s.href}>[{j + 1}] {s.label}</Link></span>
+                  ))}
+                </p>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      ) : null}
 
       {error ? <p role="alert" style={{ ...box, background: '#FDEEEE', borderColor: '#E7B4B4', fontSize: 17 }}>{error}</p> : null}
 

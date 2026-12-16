@@ -18,7 +18,12 @@ const lists: Lists = {
   contacts: [{ id: 'k-1', name: 'Sample Partner' }],
   organizations: [],
   grants: [],
-  donors: [],
+  donors: [{ id: 'd-1', name: 'Sample Donor Family' }],
+  programs: [{ id: 'pr-1', name: 'Sample Business Builder' }, { id: 'pr-2', name: 'Sample Housing Help' }],
+  cohorts: [{ id: 'co-1', name: 'Spring Sample Cohort (Sample Business Builder)' }],
+  serviceTypes: [{ id: 'st-1', name: 'Rental assistance sample' }, { id: 'st-2', name: 'Job coaching sample' }],
+  jobDescriptions: [{ id: 'jd-1', name: 'Sample Case Manager' }],
+  handbooks: [],
 }
 
 function draft(p: Partial<AssistantDraft>): AssistantDraft {
@@ -114,4 +119,62 @@ test('model output is cleaned and unknown kinds become unclear', () => {
   assert.equal(d.fields.memo, 'x')
   assert.deepEqual(d.lines, [])
   assert.deepEqual(d.unsure, ['maybe'])
+})
+
+// ─── Kupenda filing kinds (Dec 16, 2026) ────────────────────────────────────
+
+test('an enrollment needs a client, a cohort and a date, then is ready', () => {
+  const r = checkDraft(draft({ kind: 'enrollment', fields: { client: 'Sample Clientone', cohort: 'Spring Sample', enrolled_at: '2026-12-16' } }), lists)
+  assert.equal(r.status, 'ready')
+  if (r.status !== 'ready') return
+  assert.equal(r.resolved.ids.client, 'c-1')
+  assert.equal(r.resolved.ids.cohort, 'co-1')
+  assert.equal(r.draft.fields.enrollment_status, 'enrolled')
+  const missing = checkDraft(draft({ kind: 'enrollment', fields: { client: 'Sample Clientone', enrolled_at: '2026-12-16' } }), lists)
+  assert.equal(missing.status, 'question')
+})
+
+test('a service with an unknown type is asked about, not guessed', () => {
+  const r = checkDraft(draft({ kind: 'service', fields: { client: 'Sample Clienttwo', service_type: 'Dental', delivered_on: '2026-12-15' } }), lists)
+  assert.equal(r.status, 'question')
+  const ok = checkDraft(draft({ kind: 'service', fields: { client: 'Sample Clienttwo', service_type: 'Job coaching', delivered_on: '2026-12-15', units: '2' } }), lists)
+  assert.equal(ok.status, 'ready')
+})
+
+test('an assessment asks for every one of the six scores', () => {
+  const r = checkDraft(draft({ kind: 'assessment', fields: { client: 'Sample Clientone', assessed_at: '2026-12-01', interval: 'baseline', housing: '3', family: '4' } }), lists)
+  assert.equal(r.status, 'question')
+  if (r.status === 'question') assert.equal(r.field, 'employment')
+  const full = checkDraft(draft({ kind: 'assessment', fields: { client: 'Sample Clientone', assessed_at: '2026-12-01', interval: 'baseline',
+    housing: '3', family: '4', employment: '2', mental_wellness: '3', substance_recovery: '5', social_support: '4' } }), lists)
+  assert.equal(full.status, 'ready')
+  if (full.status === 'ready') assert.ok(full.summary.some((s) => s.includes('Overall: 3.5')))
+})
+
+test('a gift needs a known donor, an amount and a method', () => {
+  const r = checkDraft(draft({ kind: 'gift', fields: { donor: 'Sample Donor Family', amount: '$500', gift_date: '2026-12-10' } }), lists)
+  assert.equal(r.status, 'question')
+  if (r.status === 'question') assert.equal(r.field, 'method')
+  const ok = checkDraft(draft({ kind: 'gift', fields: { donor: 'Sample Donor Family', amount: '$500', gift_date: '2026-12-10', method: 'check' } }), lists)
+  assert.equal(ok.status, 'ready')
+})
+
+test('a new hire must have a role picked from the four roles', () => {
+  const r = checkDraft(draft({ kind: 'hr_onboarding', fields: { full_name: 'Sample Hire', email: 'hire@example.org', access_role: 'boss' } }), lists)
+  assert.equal(r.status, 'question')
+  if (r.status === 'question') assert.equal(r.field, 'access_role')
+  const ok = checkDraft(draft({ kind: 'hr_onboarding', fields: { full_name: 'Sample Hire', email: 'hire@example.org', access_role: 'case_manager', job_description: 'Sample Case Manager' } }), lists)
+  assert.equal(ok.status, 'ready')
+})
+
+test('a cohort end date before its start is asked about', () => {
+  const r = checkDraft(draft({ kind: 'cohort', fields: { program: 'Sample Business Builder', name: 'Winter', start_date: '2027-01-10', end_date: '2026-12-01' } }), lists)
+  assert.equal(r.status, 'question')
+  if (r.status === 'question') assert.equal(r.field, 'end_date')
+})
+
+test('the model can say a message is a question instead of a record', () => {
+  const d = parseModelDraft({ kind: 'question', fields: { anything: 'x' } })
+  assert.equal(d.intent, 'question')
+  assert.equal(d.kind, 'unclear')
 })

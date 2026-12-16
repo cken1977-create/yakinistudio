@@ -33,7 +33,7 @@ const DRAFT_TOOL: Anthropic.Tool = {
   input_schema: {
     type: 'object',
     properties: {
-      kind: { type: 'string', enum: [...RECORD_KINDS, 'unclear'] },
+      kind: { type: 'string', enum: [...RECORD_KINDS, 'question', 'unclear'] },
       fields: {
         type: 'object',
         description: 'Plain string fields for the chosen kind.',
@@ -56,7 +56,35 @@ const DRAFT_TOOL: Anthropic.Tool = {
   },
 }
 
-export function systemPrompt(today: string): string {
+const KIND_HELP: Partial<Record<RecordKind, string>> = {
+  program_update: '- program_update: change a program\'s wording. fields: program, public_description, who_we_serve, eligibility_criteria, duration_description (only the ones that change).',
+  cohort: '- cohort: a new cohort (class/group) of a program. fields: program, name, start_date, end_date, meeting_schedule, capacity, cohort_status (planned|recruiting|active|completed|cancelled).',
+  enrollment: '- enrollment: a client joins a cohort. fields: client, cohort, enrolled_at, enrollment_status (enrolled|active|completed|withdrew|transferred), notes.',
+  service: '- service: a service given to a client. fields: client, service_type (from the list), delivered_on, units, outcome (completed|partial|no_show|cancelled|in_progress), notes.',
+  assessment: '- assessment: the six-area readiness assessment. fields: client, assessed_at, interval (baseline|3_month|6_month|12_month|exit|follow_up), and scores 1-5 for housing, family, employment, mental_wellness, substance_recovery, social_support.',
+  participant_document: '- participant_document: an attached file for a client\'s record. fields: client, doc_category (id|lease|court|intake|consent|medical|financial|education|employment|benefits|other), description, confidential (yes|no).',
+  donor: '- donor: a new donor. fields: name, first_name, last_name, donor_type (individual|family|foundation|corporation|anonymous), email, phone, notes.',
+  gift: '- gift: a gift from an existing donor. fields: donor, amount, gift_date, method (cash|check|card|ach|in_kind|stock|grant|other), designation, notes.',
+  hr_job_description: '- hr_job_description: a job description. fields: title, summary, duties, qualifications, reports_to.',
+  hr_onboarding: '- hr_onboarding: a new hire and the role they get. fields: full_name, email, access_role (executive|operator|case_manager|leadership_readonly), start_date, job_description, handbook, notes.',
+  coalition_checkin: '- coalition_checkin: a check-in with a coalition partner organization. fields: organization, occurred_on, checkin_method (in_person|phone|video|email|meeting|event|other), attendees, summary, next_steps, next_checkin_due.',
+  obr_evidence: '- obr_evidence: mark an OBR readiness checklist item. fields: item (bylaws|org_chart|audit|policy_manual|strategic_plan|board_minutes|budget), obr_status (missing|on_file|verified), source, notes.',
+}
+
+export function systemPrompt(today: string, allowedKinds: readonly string[] = RECORD_KINDS): string {
+  const allowed = new Set(allowedKinds)
+  const base = baseSystemPrompt(today).filter((l) => {
+    const k = /^- ([a-z_]+):/.exec(l)?.[1]
+    return !k || k === 'unclear' || allowed.has(k)
+  })
+  const extra = RECORD_KINDS.filter((k) => allowed.has(k) && KIND_HELP[k]).map((k) => KIND_HELP[k] as string)
+  const i = base.indexOf('- unclear: you cannot tell what record is meant.')
+  base.splice(i, 0, ...extra, '- question: the person is asking a question, not describing something to record. Return kind "question" with no fields.')
+  if (allowed.size < RECORD_KINDS.length) base.push('- This person may only file the kinds listed above. For anything else, return "unclear" and say in "question" that their account cannot file it.')
+  return base.join('\n')
+}
+
+function baseSystemPrompt(today: string): string[] {
   return [
     'You help staff of a nonprofit file records in its office system. Staff type or say what happened in plain words.',
     'You NEVER save anything. You only propose ONE draft record, which the staff member will check and confirm.',
@@ -82,7 +110,8 @@ export function systemPrompt(today: string): string {
     '- Expense lines need expense_class: program, management or fundraising. If not clear, leave it empty.',
     '- Costs charged to a grant fund should name that grant\'s budget_line when the lists show one.',
     '- Do not invent facts that were not said.',
-  ].join('\n')
+    '- Never put a Social Security number anywhere in a draft.',
+  ]
 }
 
 function listText(lists: Lists): string {
@@ -96,6 +125,11 @@ function listText(lists: Lists): string {
   lines.push('Organizations: ' + lists.organizations.map((x) => x.name).join('; '))
   lines.push('Grants: ' + lists.grants.map((x) => x.name).join('; '))
   lines.push('Donors: ' + lists.donors.map((x) => x.name).join('; '))
+  lines.push('Programs: ' + lists.programs.map((x) => x.name).join('; '))
+  lines.push('Cohorts: ' + lists.cohorts.map((x) => x.name).join('; '))
+  lines.push('Service types: ' + lists.serviceTypes.map((x) => x.name).join('; '))
+  lines.push('Job descriptions: ' + lists.jobDescriptions.map((x) => x.name).join('; '))
+  lines.push('Handbooks: ' + lists.handbooks.map((x) => x.name).join('; '))
   return lines.join('\n')
 }
 
@@ -108,6 +142,7 @@ function s(v: unknown, max = 2000): string {
 export function parseModelDraft(input: unknown): AssistantDraft {
   const o = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
   const kindRaw = s(o.kind)
+  if (kindRaw === 'question') return { kind: 'unclear', fields: {}, lines: [], question: '', unsure: [], intent: 'question' }
   const kind = (RECORD_KINDS as readonly string[]).includes(kindRaw) ? (kindRaw as RecordKind) : 'unclear'
   const fields: Record<string, string> = {}
   if (o.fields && typeof o.fields === 'object') {
@@ -126,6 +161,7 @@ export function parseModelDraft(input: unknown): AssistantDraft {
 }
 
 function restoreDraft(d: AssistantDraft, vault: PiiVault): AssistantDraft {
+  if (d.intent === 'question') return d
   const fields: Record<string, string> = {}
   for (const [k, v] of Object.entries(d.fields)) fields[k] = vault.restore(v)
   return {
@@ -146,6 +182,7 @@ export async function proposeDraft(opts: {
   today: string
   vault: PiiVault
   client?: ModelClient
+  allowedKinds?: readonly string[]
 }): Promise<AssistantDraft> {
   const { vault } = opts
   const messages: Anthropic.MessageParam[] = [
@@ -157,7 +194,7 @@ export async function proposeDraft(opts: {
   const response = await (opts.client ?? client()).messages.create({
     model: ASSISTANT_MODEL,
     max_tokens: 1500,
-    system: systemPrompt(opts.today),
+    system: systemPrompt(opts.today, opts.allowedKinds),
     tools: [DRAFT_TOOL],
     tool_choice: { type: 'tool', name: 'propose_record' },
     messages,

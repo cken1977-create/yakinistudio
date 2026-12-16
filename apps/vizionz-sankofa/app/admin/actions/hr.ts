@@ -8,6 +8,7 @@
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { requireOperatorOrEmployee, getAccessRole } from '@/lib/supabase/auth'
+import { canAssignRoles } from '@/lib/kupenda/access'
 
 export type HrResult<T = undefined> = { ok: true; data?: T } | { ok: false; error: string }
 
@@ -198,8 +199,10 @@ export async function signHandbook(versionId: string, signedName: string): Promi
 
 /** New hire: save the invite (same as Team), then bundle JD + handbook. No email is sent here. */
 export async function createOnboarding(fd: FormData): Promise<HrResult<{ id: string }>> {
-  const { error: denied } = await manager()
+  const { user, error: denied } = await manager()
   if (denied) return { ok: false, error: denied }
+  // Rule 1 (Dec 16, 2026): a new hire's invite carries a role, so only executives may create one.
+  if (!canAssignRoles(getAccessRole(user))) return { ok: false, error: 'Only an executive can assign roles.' }
   const fullName = str(fd, 'full_name', 200)
   const email = str(fd, 'email', 254).toLowerCase()
   const accessRole = str(fd, 'access_role')

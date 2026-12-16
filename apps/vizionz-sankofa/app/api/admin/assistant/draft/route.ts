@@ -1,4 +1,7 @@
-// VIZIONZ SANKOFA · /api/admin/assistant/draft
+// VIZIONZ SANKOFA · /api/admin/assistant/draft (Kupenda)
+//
+// Kupenda: a question gets an answer with sources (records counted in code,
+// documents cited); anything else becomes ONE draft record.
 //
 // Turns plain words (typed or spoken) into ONE draft record and shows it back.
 // It never saves a record. Saving happens only in confirmAssistantDraft, after
@@ -17,6 +20,12 @@ import { todayInMountain } from '@/lib/format/datetime'
 import { checkDraft, isKind, type AssistantDraft, type Named } from '@/lib/assistant/draft'
 import { loadLists } from '@/lib/assistant/lists'
 import { proposeDraft, type Turn } from '@/lib/assistant/model'
+import { RECORD_KINDS } from '@/lib/assistant/draft'
+import { canFileKind, fileableKinds } from '@/lib/kupenda/access'
+import { looksLikeQuestion } from '@/lib/kupenda/prompt'
+import { answerQuestion } from '@/lib/kupenda/answer'
+
+const BAA_SIGNED = process.env.VS_AI_BAA_SIGNED === 'true'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -132,7 +141,26 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'The assistant could not write to the history log, so nothing was sent. Try again.' }, { status: 500 })
   }
 
-  const lists = await loadLists(supabase)
+  const today = todayInMountain()
+  const respondWithAnswer = async (question: string) => {
+    try {
+      const a = await answerQuestion({
+        question, history: body.history.map((t) => ({ role: t.role, content: t.text })),
+        supabase, role, userId: user.id, vault, today, baaSigned: BAA_SIGNED,
+      })
+      await audit({ step: 'answer', answered_by: a.answered_by, tools: a.tool_names, sources: a.sources.map((s) => s.label), participant_tools_enabled: BAA_SIGNED }).catch(() => undefined)
+      return NextResponse.json({ status: 'answer', answer: a.answer, sources: a.sources })
+    } catch (err) {
+      const missingKey = err instanceof Error && /API_KEY/.test(err.message)
+      return NextResponse.json({ error: missingKey ? 'Kupenda is not set up yet (its AI key is missing).' : 'Kupenda could not answer that just now. Try again.' }, { status: 502 })
+    }
+  }
+
+  // A plain question (and not an answer to a follow-up) goes straight to the answer path.
+  if (!body.previous && body.words && looksLikeQuestion(body.words)) return respondWithAnswer(body.words)
+
+  const allowedKinds = fileableKinds(role, RECORD_KINDS)
+  const lists = await loadLists(supabase, role)
   let draft: AssistantDraft
   try {
     if (body.previous && body.answer_field === 'recheck') {
@@ -143,19 +171,27 @@ export async function POST(request: Request) {
       const history = body.previous && body.answer
         ? [...body.history, { role: 'assistant' as const, text: 'Draft so far: ' + JSON.stringify({ kind: body.previous.kind, fields: body.previous.fields, lines: body.previous.lines }) }, { role: 'user' as const, text: body.answer }]
         : body.history
-      draft = await proposeDraft({ words: body.words || body.answer, history, lists, today: todayInMountain(), vault })
+      draft = await proposeDraft({ words: body.words || body.answer, history, lists, today, vault, allowedKinds })
     }
   } catch (err) {
     const missingKey = err instanceof Error && /ANTHROPIC_API_KEY/.test(err.message)
     return NextResponse.json({ error: missingKey ? 'The assistant is not set up yet (its AI key is missing). Nothing was saved.' : 'The assistant could not read that just now. Nothing was saved. Try again.' }, { status: 502 })
   }
 
+  if (draft.intent === 'question' && !body.previous) return respondWithAnswer(body.words || body.answer)
+
   if (draft.kind === 'library_document' && !body.has_file) {
     draft = { ...draft, question: 'Please attach the file to file in the Document Library.' }
   }
 
-  const checked = checkDraft(draft, lists)
-  const needsFile = checked.status === 'ready' && checked.resolved.kind === 'library_document' && !body.has_file
+  let checked = checkDraft(draft, lists)
+  // Role rules: a kind this person may not file never reaches Confirm.
+  if (checked.status === 'ready') {
+    const perm = canFileKind(role, checked.resolved.kind, checked.draft.fields)
+    if (!perm.ok) checked = { status: 'unsupported', message: perm.reason }
+  }
+  const FILE_KINDS = ['library_document', 'participant_document']
+  const needsFile = checked.status === 'ready' && FILE_KINDS.includes(checked.resolved.kind) && !body.has_file
 
   const response =
     checked.status === 'ready' && !needsFile
@@ -164,7 +200,7 @@ export async function POST(request: Request) {
         ? {
             status: 'question',
             draft: checked.status === 'question' ? checked.draft : draft,
-            question: checked.status === 'question' ? checked.question : 'Please attach the file to file in the Document Library.',
+            question: checked.status === 'question' ? checked.question : 'Please attach the file first.',
             field: checked.status === 'question' ? checked.field : 'file',
             options: checked.status === 'question' ? checked.options.map((o: Named) => ({ id: o.id, name: o.name })) : [],
           }

@@ -17,6 +17,19 @@ export const RECORD_KINDS = [
   'organization',
   'timeline_note',
   'library_document',
+  // Kupenda additions (Dec 16, 2026)
+  'program_update',
+  'cohort',
+  'enrollment',
+  'service',
+  'assessment',
+  'participant_document',
+  'donor',
+  'gift',
+  'hr_job_description',
+  'hr_onboarding',
+  'coalition_checkin',
+  'obr_evidence',
 ] as const
 export type RecordKind = (typeof RECORD_KINDS)[number]
 
@@ -31,6 +44,18 @@ export const KIND_LABELS: Record<RecordKind, string> = {
   organization: 'Funders & Partners: an organization',
   timeline_note: 'Timeline note on a contact, organization, grant or donor',
   library_document: 'Document Library: a file',
+  program_update: 'Programs: update a program description',
+  cohort: 'Cohorts: a new cohort',
+  enrollment: 'Enrollment: a client joins a cohort',
+  service: 'Service delivered to a client',
+  assessment: 'Six-area readiness assessment for a client',
+  participant_document: 'Client document',
+  donor: 'Donors: a new donor',
+  gift: 'Donors: a gift received',
+  hr_job_description: 'Staff records: a job description',
+  hr_onboarding: 'Staff records: a new hire and their role',
+  coalition_checkin: 'Coalition: a partner check-in',
+  obr_evidence: 'OBR: a readiness checklist item',
 }
 
 export const KIND_LINKS: Record<RecordKind, string> = {
@@ -44,6 +69,18 @@ export const KIND_LINKS: Record<RecordKind, string> = {
   organization: '/admin/organizations',
   timeline_note: '/admin/my-day',
   library_document: '/admin/documents',
+  program_update: '/admin/programs',
+  cohort: '/admin/cohorts',
+  enrollment: '/admin/cohorts',
+  service: '/admin/participants',
+  assessment: '/admin/participants',
+  participant_document: '/admin/participants',
+  donor: '/admin/donors',
+  gift: '/admin/donors',
+  hr_job_description: '/admin/hr',
+  hr_onboarding: '/admin/hr',
+  coalition_checkin: '/admin/coalition',
+  obr_evidence: '/admin/obr',
 }
 
 export type BooksLine = {
@@ -66,6 +103,8 @@ export type AssistantDraft = {
   question: string
   /** Things the AI was not sure about, shown as warnings. */
   unsure: string[]
+  /** Set when the person asked a question instead of describing a record. */
+  intent?: 'question'
 }
 
 export type Named = { id: string; name: string }
@@ -80,6 +119,11 @@ export type Lists = {
   organizations: Named[]
   grants: Named[]
   donors: Named[]
+  programs: Named[]
+  cohorts: Named[]
+  serviceTypes: Named[]
+  jobDescriptions: Named[]
+  handbooks: Named[]
 }
 
 export const CONTACT_METHODS = ['in_person', 'phone', 'text', 'email', 'video', 'home_visit', 'court', 'group_session', 'referral'] as const
@@ -93,6 +137,28 @@ export const TIMELINE_SUBJECTS = ['contact', 'organization', 'grant', 'donor'] a
 export const DOC_CATEGORIES = ['grant_application', 'grant_award', 'budget', 'bank_statement', 'financial_report', 'tax_form', 'board_minutes', 'mou', 'contract', 'program_documentation', 'policy', 'correspondence', 'other'] as const
 export const REFERRAL_SOURCES = ['self', 'walk_in', 'family', 'community_org', 'social_services', 'refugee_agency', 'acs', 'court', 'parole_probation', 'school', 'other_program', 'event', 'social_media', 'hmis', 'other'] as const
 export const COUNTIES = ['bernalillo', 'lea', 'other'] as const
+export const COHORT_STATUSES = ['planned', 'recruiting', 'active', 'completed', 'cancelled'] as const
+export const ENROLLMENT_STATUSES = ['enrolled', 'active', 'completed', 'withdrew', 'transferred'] as const
+export const SERVICE_OUTCOMES = ['completed', 'partial', 'no_show', 'cancelled', 'in_progress'] as const
+export const ASSESSMENT_INTERVALS = ['baseline', '3_month', '6_month', '12_month', 'exit', 'follow_up'] as const
+/** Draft field -> the six readiness areas, scored 1 (crisis) to 5 (thriving). */
+export const ASSESSMENT_AREAS = [
+  ['housing', 'Housing'], ['family', 'Family'], ['employment', 'Employment'],
+  ['mental_wellness', 'Mental Wellness'], ['substance_recovery', 'Substance/Recovery'], ['social_support', 'Social Support'],
+] as const
+export const CLIENT_DOC_CATEGORIES = ['id', 'lease', 'court', 'intake', 'consent', 'medical', 'financial', 'education', 'employment', 'benefits', 'other'] as const
+export const DONOR_TYPES = ['individual', 'family', 'foundation', 'corporation', 'anonymous'] as const
+export const GIFT_METHODS = ['cash', 'check', 'card', 'ach', 'in_kind', 'stock', 'grant', 'other'] as const
+export const ACCESS_ROLES = ['executive', 'operator', 'case_manager', 'leadership_readonly'] as const
+export const CHECKIN_METHODS = ['in_person', 'phone', 'video', 'email', 'meeting', 'event', 'other'] as const
+export const OBR_ITEMS = [
+  ['bylaws', 'Bylaws or operating agreement'], ['org_chart', 'Organizational chart'], ['audit', 'Most recent audit'],
+  ['policy_manual', 'Policy manual'], ['strategic_plan', 'Strategic plan'], ['board_minutes', 'Board minutes'], ['budget', 'Operating budget'],
+] as const
+export const OBR_STATUSES = ['missing', 'on_file', 'verified'] as const
+const PROGRAM_FIELDS = [
+  ['public_description', 'Description'], ['who_we_serve', 'Who it serves'], ['eligibility_criteria', 'Eligibility'], ['duration_description', 'Length'],
+] as const
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -421,6 +487,178 @@ export function checkDraft(input: AssistantDraft, lists: Lists): CheckResult {
     summary.push(draft.fields.timeline_kind + ' with ' + draft.fields.subject_label + ' (' + subjectType + ')')
     summary.push('Summary: ' + f(draft, 'summary'))
     if (f(draft, 'details')) summary.push('Details: ' + f(draft, 'details'))
+    return { status: 'ready', draft, resolved: { kind, ids, lines: [] }, summary }
+  }
+
+  if (kind === 'program_update') {
+    const p = needMatch(draft, 'program', lists.programs, 'program', ids, { required: true, missingQuestion: 'Which program should be updated?' })
+    if (p) return p
+    const changed = PROGRAM_FIELDS.filter(([k]) => f(draft, k))
+    if (!changed.length) return ask(draft, 'public_description', 'What should change: the description, who it serves, eligibility, or length?')
+    summary.push('Update program: ' + draft.fields.program_label)
+    for (const [k, label] of changed) summary.push(label + ': ' + f(draft, k))
+    summary.push('Programs marked public show this wording on the public website.')
+    return { status: 'ready', draft, resolved: { kind, ids, lines: [] }, summary }
+  }
+
+  if (kind === 'cohort') {
+    const p = needMatch(draft, 'program', lists.programs, 'program', ids, { required: true, missingQuestion: 'Which program is the cohort for?' })
+    if (p) return p
+    if (!f(draft, 'name')) return ask(draft, 'name', 'What is the cohort called?')
+    if (!DATE.test(f(draft, 'start_date'))) return ask(draft, 'start_date', 'When does the cohort start?')
+    if (f(draft, 'end_date') && (!DATE.test(f(draft, 'end_date')) || f(draft, 'end_date') < f(draft, 'start_date'))) return ask(draft, 'end_date', 'When does the cohort end? It must be after the start.')
+    if (f(draft, 'capacity') && !/^\d{1,4}$/.test(f(draft, 'capacity'))) return ask(draft, 'capacity', 'How many people can the cohort hold?')
+    draft.fields.cohort_status = oneOf(f(draft, 'cohort_status'), COHORT_STATUSES, 'planned')
+    summary.push('New cohort: ' + f(draft, 'name') + ' in ' + draft.fields.program_label)
+    summary.push('Starts ' + f(draft, 'start_date') + (f(draft, 'end_date') ? ', ends ' + f(draft, 'end_date') : ''))
+    if (f(draft, 'meeting_schedule')) summary.push('Meets: ' + f(draft, 'meeting_schedule'))
+    if (f(draft, 'capacity')) summary.push('Capacity: ' + f(draft, 'capacity'))
+    summary.push('Status: ' + draft.fields.cohort_status)
+    return { status: 'ready', draft, resolved: { kind, ids, lines: [] }, summary }
+  }
+
+  if (kind === 'enrollment') {
+    const c = needMatch(draft, 'client', lists.participants, 'client', ids, { required: true, missingQuestion: 'Which client is enrolling?' })
+    if (c) return c
+    const h = needMatch(draft, 'cohort', lists.cohorts, 'cohort', ids, { required: true, missingQuestion: 'Which cohort are they joining?' })
+    if (h) return h
+    if (!DATE.test(f(draft, 'enrolled_at'))) return ask(draft, 'enrolled_at', 'What date did they enroll?')
+    draft.fields.enrollment_status = oneOf(f(draft, 'enrollment_status'), ENROLLMENT_STATUSES, 'enrolled')
+    summary.push('Enroll ' + draft.fields.client_label + ' in ' + draft.fields.cohort_label + ' on ' + f(draft, 'enrolled_at'))
+    summary.push('Status: ' + draft.fields.enrollment_status)
+    if (f(draft, 'notes')) summary.push('Notes: ' + f(draft, 'notes'))
+    return { status: 'ready', draft, resolved: { kind, ids, lines: [] }, summary }
+  }
+
+  if (kind === 'service') {
+    const c = needMatch(draft, 'client', lists.participants, 'client', ids, { required: true, missingQuestion: 'Which client received the service?' })
+    if (c) return c
+    const t = needMatch(draft, 'service_type', lists.serviceTypes, 'service type', ids, { required: true, missingQuestion: 'What kind of service was it?' })
+    if (t) return t
+    if (!DATE.test(f(draft, 'delivered_on'))) return ask(draft, 'delivered_on', 'What date was the service given?')
+    const units = f(draft, 'units') || '1'
+    if (!/^\d{1,4}(\.\d{1,2})?$/.test(units) || Number(units) <= 0) return ask(draft, 'units', 'How many units (for example sessions or hours)?')
+    draft.fields.units = units
+    draft.fields.outcome = oneOf(f(draft, 'outcome'), SERVICE_OUTCOMES, 'completed')
+    summary.push('Service for ' + draft.fields.client_label + ': ' + draft.fields.service_type_label + ' on ' + f(draft, 'delivered_on'))
+    summary.push('Units: ' + units + ' · Outcome: ' + draft.fields.outcome.replace(/_/g, ' '))
+    if (f(draft, 'notes')) summary.push('Notes: ' + f(draft, 'notes'))
+    summary.push('Recorded as given by you.')
+    return { status: 'ready', draft, resolved: { kind, ids, lines: [] }, summary }
+  }
+
+  if (kind === 'assessment') {
+    const c = needMatch(draft, 'client', lists.participants, 'client', ids, { required: true, missingQuestion: 'Which client was assessed?' })
+    if (c) return c
+    if (!DATE.test(f(draft, 'assessed_at'))) return ask(draft, 'assessed_at', 'What date was the assessment?')
+    const interval = oneOf(f(draft, 'interval'), ASSESSMENT_INTERVALS)
+    if (!interval) return ask(draft, 'interval', 'Is this the baseline, 3-month, 6-month, 12-month, exit, or a follow-up assessment?',
+      ASSESSMENT_INTERVALS.map((x) => ({ id: x, name: x.replace(/_/g, ' ') })))
+    draft.fields.interval = interval
+    for (const [k, label] of ASSESSMENT_AREAS) {
+      if (!/^[1-5]$/.test(f(draft, k))) return ask(draft, k, label + ': what score from 1 (crisis) to 5 (thriving)?',
+        ['1', '2', '3', '4', '5'].map((x) => ({ id: x, name: x })))
+    }
+    const scores = ASSESSMENT_AREAS.map(([k]) => Number(f(draft, k)))
+    const composite = Math.round((scores.reduce((s, x) => s + x, 0) / scores.length) * 100) / 100
+    summary.push(interval.replace(/_/g, ' ') + ' assessment for ' + draft.fields.client_label + ' on ' + f(draft, 'assessed_at'))
+    summary.push(ASSESSMENT_AREAS.map(([k, label]) => label + ' ' + f(draft, k)).join(' · '))
+    summary.push('Overall: ' + composite)
+    return { status: 'ready', draft, resolved: { kind, ids, lines: [] }, summary }
+  }
+
+  if (kind === 'participant_document') {
+    const c = needMatch(draft, 'client', lists.participants, 'client', ids, { required: true, missingQuestion: 'Which client is this document for?' })
+    if (c) return c
+    draft.fields.doc_category = oneOf(f(draft, 'doc_category'), CLIENT_DOC_CATEGORIES, 'other')
+    const confidential = /^(yes|true|y)$/i.test(f(draft, 'confidential'))
+    draft.fields.confidential = confidential ? 'yes' : 'no'
+    summary.push('Document for ' + draft.fields.client_label + ' (' + draft.fields.doc_category + ')' + (confidential ? ', confidential' : ''))
+    if (f(draft, 'description')) summary.push('Description: ' + f(draft, 'description'))
+    summary.push('The attached file is saved on the client\'s record.')
+    return { status: 'ready', draft, resolved: { kind, ids, lines: [] }, summary }
+  }
+
+  if (kind === 'donor') {
+    const name = f(draft, 'name') || [f(draft, 'first_name'), f(draft, 'last_name')].filter(Boolean).join(' ')
+    if (!name) return ask(draft, 'name', 'What is the donor\'s name?')
+    draft.fields.name = name
+    const existing = matchNamed(name, lists.donors)
+    if (existing.status === 'one') draft.unsure.push('A donor called "' + existing.name + '" already exists.')
+    const t = oneOf(f(draft, 'donor_type'), DONOR_TYPES)
+    if (!t) return ask(draft, 'donor_type', 'Is ' + name + ' an individual, family, foundation, corporation, or anonymous?', DONOR_TYPES.map((x) => ({ id: x, name: x })))
+    draft.fields.donor_type = t
+    summary.push('New donor: ' + name + ' (' + t + ')')
+    for (const [k, label] of [['email', 'Email'], ['phone', 'Phone'], ['notes', 'Notes']] as const) if (f(draft, k)) summary.push(label + ': ' + f(draft, k))
+    return { status: 'ready', draft, resolved: { kind, ids, lines: [] }, summary }
+  }
+
+  if (kind === 'gift') {
+    const p = needMatch(draft, 'donor', lists.donors, 'donor', ids, { required: true, missingQuestion: 'Which donor gave the gift?' })
+    if (p) return p
+    if (!moneyToCents(f(draft, 'amount'))) return ask(draft, 'amount', 'How much was the gift?')
+    if (!DATE.test(f(draft, 'gift_date'))) return ask(draft, 'gift_date', 'What date was the gift received?')
+    const m = oneOf(f(draft, 'method'), GIFT_METHODS)
+    if (!m) return ask(draft, 'method', 'How was it given: cash, check, card, bank transfer, in kind, stock, grant or other?', GIFT_METHODS.map((x) => ({ id: x, name: x.replace(/_/g, ' ') })))
+    draft.fields.method = m
+    summary.push('Gift from ' + draft.fields.donor_label + ': ' + centsToDollars(moneyToCents(f(draft, 'amount')) ?? 0) + ' on ' + f(draft, 'gift_date') + ' by ' + m.replace(/_/g, ' '))
+    if (f(draft, 'designation')) summary.push('For: ' + f(draft, 'designation'))
+    if (f(draft, 'notes')) summary.push('Notes: ' + f(draft, 'notes'))
+    summary.push('This records the gift on the donor. Deposits still go into the Books separately.')
+    return { status: 'ready', draft, resolved: { kind, ids, lines: [] }, summary }
+  }
+
+  if (kind === 'hr_job_description') {
+    if (!f(draft, 'title')) return ask(draft, 'title', 'What is the job title?')
+    summary.push('Job description: ' + f(draft, 'title'))
+    for (const [k, label] of [['summary', 'Summary'], ['duties', 'Duties'], ['qualifications', 'Qualifications'], ['reports_to', 'Reports to']] as const) if (f(draft, k)) summary.push(label + ': ' + f(draft, k))
+    return { status: 'ready', draft, resolved: { kind, ids, lines: [] }, summary }
+  }
+
+  if (kind === 'hr_onboarding') {
+    if (!f(draft, 'full_name')) return ask(draft, 'full_name', 'What is the new hire\'s full name?')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f(draft, 'email'))) return ask(draft, 'email', 'What email will they sign in with?')
+    const r = oneOf(f(draft, 'access_role'), ACCESS_ROLES)
+    if (!r) return ask(draft, 'access_role', 'What role should ' + f(draft, 'full_name') + ' have?', [
+      { id: 'case_manager', name: 'case manager (their own clients only)' }, { id: 'operator', name: 'operator' },
+      { id: 'leadership_readonly', name: 'leadership, read only' }, { id: 'executive', name: 'executive (full access)' }])
+    draft.fields.access_role = r
+    const jd = needMatch(draft, 'job_description', lists.jobDescriptions, 'job description', ids, { required: false })
+    if (jd) return jd
+    const hb = needMatch(draft, 'handbook', lists.handbooks, 'handbook', ids, { required: false })
+    if (hb) return hb
+    summary.push('New hire: ' + f(draft, 'full_name') + ' · ' + f(draft, 'email'))
+    summary.push('Role: ' + r.replace(/_/g, ' '))
+    if (f(draft, 'start_date')) summary.push('Starts: ' + f(draft, 'start_date'))
+    if (draft.fields.job_description_label) summary.push('Job description: ' + draft.fields.job_description_label)
+    if (draft.fields.handbook_label) summary.push('Handbook: ' + draft.fields.handbook_label)
+    summary.push('This saves the invite with that role. No email is sent; they sign in at the admin with that email.')
+    return { status: 'ready', draft, resolved: { kind, ids, lines: [] }, summary }
+  }
+
+  if (kind === 'coalition_checkin') {
+    const o = needMatch(draft, 'organization', lists.organizations, 'organization', ids, { required: true, missingQuestion: 'Which partner organization was the check-in with?' })
+    if (o) return o
+    if (!f(draft, 'summary')) return ask(draft, 'summary', 'In a sentence, what was discussed?')
+    if (!DATE.test(f(draft, 'occurred_on'))) return ask(draft, 'occurred_on', 'What date was the check-in?')
+    draft.fields.checkin_method = oneOf(f(draft, 'checkin_method'), CHECKIN_METHODS, 'meeting')
+    summary.push('Partner check-in with ' + draft.fields.organization_label + ' on ' + f(draft, 'occurred_on') + ' (' + draft.fields.checkin_method.replace(/_/g, ' ') + ')')
+    summary.push('Summary: ' + f(draft, 'summary'))
+    if (f(draft, 'next_steps')) summary.push('Next steps: ' + f(draft, 'next_steps'))
+    if (DATE.test(f(draft, 'next_checkin_due'))) summary.push('Next check-in: ' + f(draft, 'next_checkin_due'))
+    return { status: 'ready', draft, resolved: { kind, ids, lines: [] }, summary }
+  }
+
+  if (kind === 'obr_evidence') {
+    const item = matchNamed(f(draft, 'item'), OBR_ITEMS.map(([id, name]) => ({ id, name })))
+    const key = (OBR_ITEMS as readonly (readonly [string, string])[]).find(([k]) => k === norm(f(draft, 'item')).replace(/ /g, '_'))?.[0] ?? (item.status === 'one' ? item.id : '')
+    if (!key) return ask(draft, 'item', 'Which OBR checklist item is this?', OBR_ITEMS.map(([id, name]) => ({ id, name })))
+    draft.fields.item = key
+    draft.fields.item_label = OBR_ITEMS.find(([k]) => k === key)?.[1] ?? key
+    draft.fields.obr_status = oneOf(f(draft, 'obr_status'), OBR_STATUSES, 'on_file')
+    summary.push('OBR checklist: ' + draft.fields.item_label + ' marked ' + draft.fields.obr_status.replace(/_/g, ' '))
+    if (f(draft, 'source')) summary.push('Where it is: ' + f(draft, 'source'))
+    if (f(draft, 'notes')) summary.push('Notes: ' + f(draft, 'notes'))
     return { status: 'ready', draft, resolved: { kind, ids, lines: [] }, summary }
   }
 
