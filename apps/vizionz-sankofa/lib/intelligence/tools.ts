@@ -23,6 +23,11 @@ import type { VsAccessRole } from '@/lib/supabase/auth'
 import { retrieveChunks, type RetrievedChunk } from './retrieve'
 import { formatDateValue } from '@/lib/format/datetime'
 import { withRoster } from '@/lib/participants/roster'
+import { canUseTool, canSeeDocCategory, scopedToCaseload, TOOL_ROLES } from '@/lib/kupenda/access'
+import {
+  countClientRecords, programsOverview, organizationsOverview, booksOverview, bankActivity,
+  awardsAndGrants, historyArchiveOverview, upcomingDeadlines, CLIENT_RECORDS,
+} from '@/lib/kupenda/record-tools'
 
 // ─── Per-request context (pilot protection) ──────────────────────────────
 
@@ -34,6 +39,10 @@ export type ToolContext = {
   /** Participant-data tools are only offered to the AI provider once a
    *  BAA with zero data retention is signed (env VS_AI_BAA_SIGNED=true). */
   baaSigned: boolean
+  /** The signed-in user's id (case managers' intake scope). */
+  userId?: string
+  /** Today in Mountain time, for "counted on" lines. */
+  today?: string
 }
 
 /** Strip characters that would break out of a PostgREST or() filter. */
@@ -46,7 +55,10 @@ function safeSearch(v: unknown): string | null {
 // ─── Citation type — surfaces to UI ──────────────────────────────────────
 
 export type Citation = {
-  source_type: 'document' | 'intake' | 'donor' | 'participant'
+  source_type: 'document' | 'intake' | 'donor' | 'participant' | 'records'
+  // For counted-from-records citations
+  record_label?: string
+  href?: string
   // For document citations
   document_id?: string
   document_title?: string
@@ -234,14 +246,132 @@ const TOOL_REGISTRY: Record<string, ToolEntry> = {
     handler: queryDonors,
     restoreInputs: true,
     participantData: false,
-    roles: ['executive', 'operator', 'leadership_readonly'],
+    roles: TOOL_ROLES.query_donors,
+  },
+
+  // ─── Kupenda record tools (counted in code; see lib/kupenda/record-tools) ──
+
+  count_client_records: {
+    definition: {
+      name: 'count_client_records',
+      description:
+        'Count client work from the records: clients (participants), enrollments, case notes, services delivered, ' +
+        'assessments, client documents, or Get Help requests (intakes). Returns totals with breakdowns by year, program, ' +
+        'service type, status and county. No names. Use for any "how many" or "how much" question about clients or services. ' +
+        'Case managers only ever get their own assigned clients.',
+      input_schema: {
+        type: 'object',
+        properties: {
+          record: { type: 'string', enum: [...CLIENT_RECORDS], description: 'Which records to count.' },
+          year: { type: 'number', description: 'Optional calendar year, e.g. 2024.' },
+          program: { type: 'string', description: 'Optional program name to filter enrollments.' },
+        },
+        required: ['record'],
+      },
+    },
+    handler: countClientRecords as unknown as ToolHandler,
+    restoreInputs: true,
+    participantData: false,
+    roles: TOOL_ROLES.count_client_records,
+  },
+
+  programs_overview: {
+    definition: {
+      name: 'programs_overview',
+      description: 'List the programs and their cohorts from the records: descriptions, who they serve, eligibility, cohort dates, status, capacity and enrollment counts.',
+      input_schema: { type: 'object', properties: { program: { type: 'string', description: 'Optional program name to focus on.' } } },
+    },
+    handler: programsOverview as unknown as ToolHandler,
+    restoreInputs: true,
+    participantData: false,
+    roles: TOOL_ROLES.programs_overview,
+  },
+
+  organizations_overview: {
+    definition: {
+      name: 'organizations_overview',
+      description: 'Funders, partners and agencies in the records: counts by relationship and type, names, and follow-ups due.',
+      input_schema: { type: 'object', properties: { search: { type: 'string', description: 'Optional part of an organization name.' } } },
+    },
+    handler: organizationsOverview as unknown as ToolHandler,
+    restoreInputs: true,
+    participantData: false,
+    roles: TOOL_ROLES.organizations_overview,
+  },
+
+  books_overview: {
+    definition: {
+      name: 'books_overview',
+      description: 'Executive only. The Books: chart of accounts, funds, journal entries by status, bills and unpaid totals, landlord and vendor folders.',
+      input_schema: { type: 'object', properties: {} },
+    },
+    handler: booksOverview as unknown as ToolHandler,
+    restoreInputs: true,
+    participantData: false,
+    roles: TOOL_ROLES.books_overview,
+  },
+
+  bank_activity: {
+    definition: {
+      name: 'bank_activity',
+      description: 'Executive only. Imported bank activity: accounts, money in and out by month or year, money out by category, and transactions matching a word or check number.',
+      input_schema: {
+        type: 'object',
+        properties: {
+          year: { type: 'number', description: 'Optional calendar year.' },
+          month: { type: 'number', description: 'Optional month 1-12 (with year).' },
+          search: { type: 'string', description: 'Optional word in the description, category, or a check number.' },
+        },
+      },
+    },
+    handler: bankActivity as unknown as ToolHandler,
+    restoreInputs: true,
+    participantData: false,
+    roles: TOOL_ROLES.bank_activity,
+  },
+
+  awards_and_grants: {
+    definition: {
+      name: 'awards_and_grants',
+      description: 'Executive only. Funding awards in the Books and the Grants list: funder, amount, period, status and report dates.',
+      input_schema: { type: 'object', properties: {} },
+    },
+    handler: awardsAndGrants as unknown as ToolHandler,
+    restoreInputs: true,
+    participantData: false,
+    roles: TOOL_ROLES.awards_and_grants,
+  },
+
+  history_archive_overview: {
+    definition: {
+      name: 'history_archive_overview',
+      description: 'Executive only. Counts of the archived history records (2016 onward) by year, program and record type, optionally only records mentioning a word. Counts only.',
+      input_schema: { type: 'object', properties: { search: { type: 'string', description: 'Optional word to look for.' } } },
+    },
+    handler: historyArchiveOverview as unknown as ToolHandler,
+    restoreInputs: true,
+    participantData: false,
+    roles: TOOL_ROLES.history_archive_overview,
+  },
+
+  upcoming_deadlines: {
+    definition: {
+      name: 'upcoming_deadlines',
+      description: 'Executive only. Dated items coming up or past due: grant applications and reports, bills, award period ends, partner follow-ups and My Day tasks.',
+      input_schema: { type: 'object', properties: { days: { type: 'number', description: 'How many days ahead (default 60).' } } },
+    },
+    handler: upcomingDeadlines as unknown as ToolHandler,
+    restoreInputs: true,
+    participantData: false,
+    roles: TOOL_ROLES.upcoming_deadlines,
   },
 }
 
 // ─── Public interface ────────────────────────────────────────────────────
 
 function allowed(entry: ToolEntry, ctx: ToolContext): boolean {
-  return entry.roles.includes(ctx.role) && (!entry.participantData || ctx.baaSigned)
+  // Role rules live in lib/kupenda/access (one source of truth); entry.roles mirrors them.
+  return canUseTool(ctx.role, entry.definition.name) && entry.roles.includes(ctx.role) && (!entry.participantData || ctx.baaSigned)
 }
 
 export function getToolDefinitions(ctx: ToolContext): AnthropicToolDefinition[] {
@@ -283,7 +413,7 @@ export async function executeTool(
 
 // ─── Tool handlers ───────────────────────────────────────────────────────
 
-async function searchDocuments(input: Record<string, unknown>, _ctx: ToolContext): Promise<ToolResult> {
+async function searchDocuments(input: Record<string, unknown>, ctx: ToolContext): Promise<ToolResult> {
   const query = typeof input.query === 'string' ? input.query : ''
   const k = typeof input.k === 'number' && input.k > 0 && input.k <= 20
     ? Math.floor(input.k)
@@ -298,7 +428,11 @@ async function searchDocuments(input: Record<string, unknown>, _ctx: ToolContext
     }
   }
 
-  const chunks: RetrievedChunk[] = await retrieveChunks(query, k)
+  // Rule 3: below executive, only program documents and policies are searchable.
+  let chunks: RetrievedChunk[] = await retrieveChunks(query, ctx.role === 'executive' ? k : Math.min(20, k * 3))
+  if (ctx.role !== 'executive' && chunks.length) {
+    chunks = (await keepSharedDocuments(chunks, ctx)).slice(0, k)
+  }
 
   if (chunks.length === 0) {
     return {
@@ -354,6 +488,11 @@ async function queryIntakes(input: Record<string, unknown>, ctx: ToolContext): P
     .limit(20)
 
   if (status) q = q.eq('status', status)
+  // Rule 2: case managers only see intake requests assigned to them.
+  if (scopedToCaseload(ctx.role)) {
+    if (!ctx.userId) return { content: 'No intake requests are assigned to you.', citations: [], ok: true }
+    q = q.eq('assigned_to', ctx.userId)
+  }
   if (sinceDays) {
     const cutoff = new Date(Date.now() - sinceDays * 24 * 60 * 60 * 1000).toISOString()
     q = q.gte('created_at', cutoff)
@@ -404,6 +543,22 @@ async function queryIntakes(input: Record<string, unknown>, ctx: ToolContext): P
   }
 }
 
+/** Drops excerpts from executive-only document categories (unknown category = dropped). */
+export async function keepSharedDocuments(
+  chunks: RetrievedChunk[],
+  ctx: ToolContext,
+  lookup: (ids: string[]) => Promise<Map<string, string>> = documentCategories,
+): Promise<RetrievedChunk[]> {
+  const cats = await lookup([...new Set(chunks.map((c) => c.document_id))])
+  return chunks.filter((c) => canSeeDocCategory(ctx.role, cats.get(c.document_id)))
+}
+
+async function documentCategories(ids: string[]): Promise<Map<string, string>> {
+  if (!ids.length) return new Map()
+  const { data } = await createAdminClient().from('vs_documents').select('id, category').in('id', ids)
+  return new Map(((data ?? []) as { id: string; category: string }[]).map((d) => [d.id, d.category]))
+}
+
 // ─── query_participants handler (RLS-scoped) ─────────────────────────────
 
 async function queryParticipants(input: Record<string, unknown>, ctx: ToolContext): Promise<ToolResult> {
@@ -413,6 +568,14 @@ async function queryParticipants(input: Record<string, unknown>, ctx: ToolContex
     typeof input.no_contact_days === 'number' && input.no_contact_days > 0 ? Math.floor(input.no_contact_days) : null
   const returningOnly = input.returning_only === true
 
+  // Rule 2: a case manager only ever gets their own assigned clients.
+  let ownStaffId: string | null = null
+  if (scopedToCaseload(ctx.role)) {
+    const { data: sid } = await ctx.supabase.rpc('vs_current_staff_id')
+    if (typeof sid !== 'string' || !sid) return { content: 'No clients are assigned to you yet.', citations: [], ok: true }
+    ownStaffId = sid
+  }
+
   const { data, error } = await withRoster((hide) => {
     let q = ctx.supabase
       .from('participants')
@@ -420,6 +583,7 @@ async function queryParticipants(input: Record<string, unknown>, ctx: ToolContex
       .order('stage_changed_at', { ascending: true })
       .limit(noContactDays ? 200 : 25)
     if (hide) q = q.is('deleted_at', null)
+    if (ownStaffId) q = q.eq('primary_case_manager_id', ownStaffId)
     if (stage) q = q.eq('current_stage', stage)
     if (returningOnly) q = q.eq('is_returning', true)
     if (search) {

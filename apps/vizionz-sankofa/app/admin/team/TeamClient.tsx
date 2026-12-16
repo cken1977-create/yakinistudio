@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useMemo, useState, useTransition } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { inviteMember, withdrawInvite, changeMemberRole, setMemberAccess } from '@/app/admin/actions/team'
 import { ACCESS_ROLE_LABELS } from '@/lib/supabase/roles'
 import type { VsAccessRole } from '@/lib/supabase/auth'
 import {
@@ -19,7 +20,6 @@ import {
 } from '@/components/admin/ui'
 import {
   ROLE_OPTIONS,
-  accountRoleFor,
   formatMountain,
   type Activity,
   type Invite,
@@ -45,6 +45,8 @@ export function TeamClient(props: {
   activityMissing: boolean
   roleChanges: RoleChange[]
   staff: StaffOption[]
+  /** Only executives assign or change roles (checked again on the server and in the database). */
+  canAssign: boolean
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -74,10 +76,8 @@ export function TeamClient(props: {
     const e = email.trim().toLowerCase()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return setMsg({ tone: 'red', text: 'Enter a valid email address.' })
     run(async () => {
-      const { error } = await createClient()
-        .from('vs_invites')
-        .insert({ email: e, display_name: name.trim() || null, access_role: accessRole, staff_id: staffId || null })
-      if (error) return error.code === '23505' ? 'That email already has an open invite.' : error.message
+      const r = await inviteMember({ email: e, display_name: name, access_role: accessRole, staff_id: staffId })
+      if (!r.ok) return r.error
       setEmail('')
       setName('')
       setStaffId('')
@@ -97,30 +97,24 @@ export function TeamClient(props: {
 
   function revokeInvite(inv: Invite) {
     run(async () => {
-      const { error } = await createClient().from('vs_invites').update({ revoked_at: new Date().toISOString() }).eq('id', inv.id)
-      return error ? error.message : null
+      const r = await withdrawInvite(inv.id)
+      return r.ok ? null : r.error
     }, `Invite for ${inv.email} withdrawn.`)
   }
 
   function changeRole(m: TeamMember, next: VsAccessRole) {
     if (next === m.access_role) return
     run(async () => {
-      const { error } = await createClient()
-        .from('vs_operators')
-        .update({ access_role: next, role: accountRoleFor(next, m.role), activated_at: m.activated_at ?? new Date().toISOString() })
-        .eq('user_id', m.user_id)
-      return error ? error.message : null
+      const r = await changeMemberRole(m.user_id, next)
+      return r.ok ? null : r.error
     }, `${m.display_name || m.email} is now ${roleText(next)}.`)
   }
 
   function setRevoked(m: TeamMember, revoke: boolean) {
     if (revoke && !window.confirm(`Remove access for ${m.display_name || m.email}? They will be signed out of admin on their next page load.`)) return
     run(async () => {
-      const { error } = await createClient()
-        .from('vs_operators')
-        .update(revoke ? { revoked_at: new Date().toISOString(), revoked_reason: 'Removed from Team screen' } : { revoked_at: null, revoked_reason: null })
-        .eq('user_id', m.user_id)
-      return error ? error.message : null
+      const r = await setMemberAccess(m.user_id, revoke)
+      return r.ok ? null : r.error
     }, revoke ? `Access removed for ${m.display_name || m.email}.` : `Access restored for ${m.display_name || m.email}.`)
   }
 
@@ -131,7 +125,9 @@ export function TeamClient(props: {
       {/* ── Invite ── */}
       <Card style={{ marginBottom: '24px' }}>
         <SectionLabel>Invite someone</SectionLabel>
-        {props.invitesMissing ? (
+        {!props.canAssign ? (
+          <p style={{ margin: 0, fontSize: '14px' }}>Only an executive can invite people or assign roles.</p>
+        ) : props.invitesMissing ? (
           <p style={{ margin: 0, fontSize: '14px' }}>Invites are available once the invites database update is applied.</p>
         ) : (
           <>
@@ -202,9 +198,9 @@ export function TeamClient(props: {
                       <button type="button" onClick={() => sendLink(i)} disabled={pending} style={miniBtn(pending)}>
                         Send sign-in link
                       </button>{' '}
-                      <button type="button" onClick={() => revokeInvite(i)} disabled={pending} style={miniBtn(pending, true)}>
+                      {props.canAssign && <button type="button" onClick={() => revokeInvite(i)} disabled={pending} style={miniBtn(pending, true)}>
                         Withdraw
-                      </button>
+                      </button>}
                     </td>
                   </tr>
                 ))}
@@ -252,7 +248,7 @@ export function TeamClient(props: {
                       <select
                         aria-label={`Role for ${m.display_name || m.email}`}
                         value={m.access_role ?? ''}
-                        disabled={pending || self || !!m.revoked_at}
+                        disabled={pending || self || !!m.revoked_at || !props.canAssign}
                         onChange={(e) => changeRole(m, e.target.value as VsAccessRole)}
                         style={{ ...inputStyle, padding: '6px 8px', minWidth: '150px' }}
                         data-testid={`role-select-${m.email}`}
@@ -273,7 +269,7 @@ export function TeamClient(props: {
                     <td style={num}>{a?.exports_30d ?? 0}</td>
                     <td style={{ ...td, whiteSpace: 'nowrap' }}>{formatMountain(last)}</td>
                     <td style={td}>
-                      {!self && (
+                      {!self && props.canAssign && (
                         <button type="button" onClick={() => setRevoked(m, !m.revoked_at)} disabled={pending} style={miniBtn(pending, !m.revoked_at)}>
                           {m.revoked_at ? 'Restore' : 'Remove access'}
                         </button>

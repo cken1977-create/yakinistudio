@@ -23,6 +23,7 @@ type Citation = {
   intake_label?: string
   donor_label?: string
   participant_label?: string
+  record_label?: string
 }
 type Turn = { role: 'user' | 'assistant'; content: string; citations?: Citation[]; isError?: boolean; answeredBy?: string }
 
@@ -51,6 +52,7 @@ function getRecognitionCtor(): (new () => SpeechRecognitionLike) | null {
 
 function citationLabel(c: Citation): string {
   return (
+    c.record_label ||
     c.participant_label ||
     c.intake_label ||
     c.donor_label ||

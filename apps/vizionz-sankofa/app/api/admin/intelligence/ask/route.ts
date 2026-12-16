@@ -15,10 +15,11 @@
 import { NextResponse } from 'next/server'
 import { getCurrentOperator, getAccessRole } from '@/lib/supabase/auth'
 import { createClient } from '@/lib/supabase/server'
-import { ask, ANTHROPIC_MODEL, type ConversationTurn } from '@/lib/intelligence/orchestrator'
+import { ANTHROPIC_MODEL, type ConversationTurn } from '@/lib/intelligence/orchestrator'
 import { PiiVault } from '@/lib/intelligence/pii'
 import { loadKnownNames } from '@/lib/intelligence/known-names'
-import { parseCountQuestion, answerCountQuestion } from '@/lib/intelligence/counts'
+import { answerQuestion } from '@/lib/kupenda/answer'
+import { todayInMountain } from '@/lib/format/datetime'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
   const role = user ? getAccessRole(user) : null
   if (!user || !role) {
     return NextResponse.json(
-      { error: 'Your account does not have Intelligence access yet. Ask Carly to set your role.' },
+      { error: 'Your account does not have a role yet. Ask an executive to set your role.' },
       { status: 403 }
     )
   }
@@ -83,51 +84,29 @@ export async function POST(request: Request) {
     )
   }
 
-  // 3. Simple "how many …?" questions: answered from SQL, no AI call.
-  const countQ = parseCountQuestion(parsed.question)
-  if (countQ) {
-    try {
-      const { answer, count } = await answerCountQuestion(supabase, countQ, {
-        caseloadOnly: role === 'case_manager',
-      })
-      await audit({ mode: 'sql_count', question_redacted: vault.redact(parsed.question), count_query: countQ, result: count })
-      return NextResponse.json({ answer, citations: [], tool_calls_made: 0, answered_by: 'sql' })
-    } catch (err) {
-      console.error('[intelligence/ask] count path failed, falling back to AI:', err)
-    }
-  }
-
-  // 4. Run the orchestrator (all outbound text is tokenized). Log first:
-  //    if the audit write fails, nothing goes to the AI provider.
+  // 3. Kupenda answers (role-filtered tools, caseload scoping, counted numbers).
+  //    Log first: if the audit write fails, nothing goes to the AI provider.
   try {
     await audit({
-      mode: 'ai',
-      provider: 'anthropic',
+      mode: 'kupenda',
       model: ANTHROPIC_MODEL,
       participant_tools_enabled: BAA_SIGNED,
       question_redacted: vault.redact(parsed.question),
     })
-    const result = await ask(parsed.question, parsed.history, {
-      vault,
-      toolContext: { supabase, role, baaSigned: BAA_SIGNED },
+    const result = await answerQuestion({
+      question: parsed.question, history: parsed.history, supabase, role, userId: user.id, vault,
+      today: todayInMountain(), baaSigned: BAA_SIGNED,
     })
     return NextResponse.json({
       answer: result.answer,
-      citations: result.citations,
-      tool_calls_made: result.tool_calls_made,
-      answered_by: 'ai',
+      citations: result.sources.map((s) => ({ source_type: 'records', record_label: s.label, href: s.href })),
+      tool_calls_made: result.tool_names.length,
+      answered_by: result.answered_by === 'records' ? 'sql' : 'ai',
     })
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error'
-    console.error('[intelligence/ask] orchestrator failed:', err)
+    console.error('[intelligence/ask] Kupenda failed:', err)
     return NextResponse.json(
-      {
-        error:
-          'Yakini Intelligence could not complete your request. ' +
-          'Please try again. If this keeps happening, the underlying ' +
-          'systems may need attention.',
-        detail: message,
-      },
+      { error: 'Kupenda could not complete your request. Please try again.' },
       { status: 500 }
     )
   }

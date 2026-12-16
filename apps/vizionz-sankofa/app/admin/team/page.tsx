@@ -1,5 +1,6 @@
 // VIZIONZ SANKOFA · /admin/team — invites, roles, activity, role-change history
-// Executives and operators only (RLS enforces the same on every table here).
+// Executives and operators may view; only executives assign or change roles
+// (server actions in app/admin/actions/team.ts and the database enforce it).
 
 import { redirect } from 'next/navigation'
 import { requireOperatorOrEmployee, touchLastActive, getAccessRole } from '@/lib/supabase/auth'
@@ -7,6 +8,7 @@ import { createClient } from '@/lib/supabase/server'
 import { AdminCrumbs } from '@/components/admin/nav/AdminCrumbs'
 import { Notice, PageIntro, Stat, StatStrip, isMissingTable } from '@/components/admin/ui'
 import { TeamClient } from './TeamClient'
+import { canAssignRoles } from '@/lib/kupenda/access'
 import type { Activity, Invite, RoleChange, StaffOption, TeamMember } from './types'
 
 export const dynamic = 'force-dynamic'
@@ -73,6 +75,7 @@ export default async function TeamPage() {
         activityMissing={activityMissing}
         roleChanges={roleChanges}
         staff={(staff.data ?? []) as StaffOption[]}
+        canAssign={canAssignRoles(role)}
       />
     </div>
   )

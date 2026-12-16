@@ -11,7 +11,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { getCurrentOperator, getAccessRole } from '@/lib/supabase/auth'
+import { getCurrentOperator, getAccessRole, getOperatorDisplayName } from '@/lib/supabase/auth'
 import { checkDraft, booksMemo, finalVersionText, isKind, KIND_LINKS, type AssistantDraft, type RecordKind } from '@/lib/assistant/draft'
 import { loadLists } from '@/lib/assistant/lists'
 import { saveDraft } from './books'
@@ -24,6 +24,15 @@ import { logContact } from './contacts'
 import { generateUploadPath, registerUploadedDocuments } from './documents'
 import { LIBRARY_DOCUMENT_BUCKET } from '@/lib/documents/files'
 import type { DocumentCategory } from '@/app/admin/documents/types'
+import { createDonor, recordGift } from './donors'
+import { saveJobDescription, createOnboarding } from './hr'
+import { canFileKind } from '@/lib/kupenda/access'
+import { decideParticipantDocument } from '@/lib/documents/files'
+import { ASSESSMENT_AREAS, moneyToCents } from '@/lib/assistant/draft'
+import type { DonorType, GiftMethod } from '@/app/admin/donors/types'
+
+const PARTICIPANT_DOCS_BUCKET = 'vs-participant-documents'
+const ASSESSMENT_INSTRUMENT = { name: 'VS Six-Domain Readiness', version: '1.0' }
 
 export type ConfirmResult =
   | { ok: true; message: string; href: string; attachment: string | null }
@@ -59,6 +68,19 @@ function idFromPath(path: string, prefix: string): string | null {
   if (!path.startsWith(prefix)) return null
   const id = path.slice(prefix.length).split(/[/?]/)[0]
   return UUID.test(id) ? id : null
+}
+
+async function currentStaffId(supabase: Awaited<ReturnType<typeof createClient>>): Promise<string | null> {
+  const { data } = await supabase.rpc('vs_current_staff_id')
+  return typeof data === 'string' && data ? data : null
+}
+
+function friendly(error: { code?: string; message?: string } | null): string {
+  if (!error) return 'It could not be saved. Nothing was saved.'
+  if (error.code === '42501') return 'Your account is not allowed to save this (for example, a client who is not assigned to you). Nothing was saved.'
+  if (error.code === '23503') return 'One of the linked records no longer exists. Nothing was saved.'
+  if (error.code === '23505') return 'That record already exists. Nothing was saved.'
+  return 'It could not be saved: ' + (error.message ?? 'unknown problem') + '. Nothing was saved.'
 }
 
 function dollars(cents: number): string {
@@ -99,15 +121,25 @@ export async function confirmAssistantDraft(form: FormData): Promise<ConfirmResu
   const fileValue = form.get('file')
   const file = fileValue instanceof File && fileValue.size > 0 ? fileValue : null
   if (file && file.size > 25 * 1024 * 1024) return { ok: false, error: 'The attached file is larger than 25 MB.' }
-  if (file && !FILE_TYPES.includes(file.type)) return { ok: false, error: 'Attach a PDF or a photo (PNG, JPEG, HEIC, WEBP).' }
 
   const supabase = await createClient()
-  const lists = await loadLists(supabase)
+  const lists = await loadLists(supabase, role)
   const checked = checkDraft(draft, lists)
   if (checked.status === 'question') return { ok: false, error: checked.question, question: checked.question }
-  if (checked.status !== 'ready') return { ok: false, error: 'This kind of record cannot be saved from the assistant yet.' }
+  if (checked.status !== 'ready') return { ok: false, error: 'This kind of record cannot be saved from Kupenda yet.' }
 
   const kind: RecordKind = checked.resolved.kind
+  // Role rules (Dec 16, 2026), checked again on the server at save time.
+  const perm = canFileKind(role, kind, checked.draft.fields)
+  if (!perm.ok) {
+    await supabase.rpc('vs_log_event', {
+      p_action: 'intelligence_query', p_table_name: 'admin_assistant', p_record_id: sessionId,
+      p_details: { feature: 'admin_assistant', step: 'refused_by_role', role, kind, entered_by: user.email ?? user.id },
+    })
+    return { ok: false, error: perm.reason }
+  }
+  if (file && kind !== 'participant_document' && !FILE_TYPES.includes(file.type)) return { ok: false, error: 'Attach a PDF or a photo (PNG, JPEG, HEIC, WEBP).' }
+  if (kind === 'participant_document' && !file) return { ok: false, error: 'Attach the file to save it on the client\'s record.' }
   const d = checked.draft
   const ids = checked.resolved.ids
   const v = (k: string) => (d.fields[k] ?? '').trim()
@@ -217,6 +249,147 @@ export async function confirmAssistantDraft(form: FormData): Promise<ConfirmResu
       href = t === 'contact' ? '/admin/contacts/' + ids.subject : t === 'organization' ? '/admin/organizations/' + ids.subject : t === 'grant' ? '/admin/grants/' + ids.subject : '/admin/donors/' + ids.subject
       savedTable = 'vs_activities'
       message = 'Note saved on the timeline.'
+    } else if (kind === 'program_update') {
+      const changes: Record<string, string> = {}
+      for (const k of ['public_description', 'who_we_serve', 'eligibility_criteria', 'duration_description']) if (v(k)) changes[k] = v(k)
+      const { error } = await supabase.from('programs').update(changes).eq('id', ids.program).select('id').single()
+      if (error) return { ok: false, error: friendly(error) }
+      recordId = ids.program
+      href = '/admin/programs/' + ids.program
+      savedTable = 'programs'
+      message = 'Program updated.'
+    } else if (kind === 'cohort') {
+      const { data, error } = await supabase.from('cohorts').insert({
+        program_id: ids.program, name: v('name'), start_date: v('start_date'), end_date: v('end_date') || null,
+        meeting_schedule: v('meeting_schedule') || null, capacity: v('capacity') ? Number(v('capacity')) : null,
+        status: v('cohort_status') || 'planned', cohort_number: null, primary_facilitator_id: null, internal_notes: null,
+      }).select('id').single()
+      if (error || !data) return { ok: false, error: friendly(error) }
+      recordId = (data as { id: string }).id
+      href = '/admin/cohorts/' + recordId
+      savedTable = 'cohorts'
+      message = 'Cohort created.'
+    } else if (kind === 'enrollment') {
+      const { data, error } = await supabase.from('enrollments').insert({
+        cohort_id: ids.cohort, participant_id: ids.client, status: v('enrollment_status') || 'enrolled',
+        enrolled_at: v('enrolled_at'), notes: v('notes') || null,
+      }).select('id').single()
+      if (error || !data) return { ok: false, error: error?.code === '23505' ? 'That client is already in that cohort. Nothing was saved.' : friendly(error) }
+      recordId = (data as { id: string }).id
+      href = '/admin/cohorts/' + ids.cohort
+      savedTable = 'enrollments'
+      message = 'Enrollment saved for ' + (d.fields.client_label ?? 'the client') + '.'
+    } else if (kind === 'service') {
+      const staffId = await currentStaffId(supabase)
+      const { data, error } = await supabase.from('services_delivered').insert({
+        participant_id: ids.client, service_type_id: ids.service_type, delivered_by_id: staffId,
+        delivered_at: new Date(v('delivered_on') + 'T12:00:00-07:00').toISOString(), units: Number(v('units') || '1'),
+        outcome: v('outcome') || 'completed', notes: v('notes') || null, cost_amount: null, cost_funded_by: null,
+      }).select('id').single()
+      if (error || !data) return { ok: false, error: friendly(error) }
+      recordId = (data as { id: string }).id
+      href = '/admin/participants/' + ids.client
+      savedTable = 'services_delivered'
+      message = 'Service saved for ' + (d.fields.client_label ?? 'the client') + '.'
+    } else if (kind === 'assessment') {
+      const staffId = await currentStaffId(supabase)
+      const scores = ASSESSMENT_AREAS.map(([k, domain]) => ({ domain, score: Number(v(k)) }))
+      const composite = Math.round((scores.reduce((s, x) => s + x.score, 0) / scores.length) * 100) / 100
+      const { data, error } = await supabase.from('assessments').insert({
+        participant_id: ids.client, administered_by_id: staffId, assessed_at: v('assessed_at'), interval: v('interval'),
+        instrument_name: ASSESSMENT_INSTRUMENT.name, instrument_version: ASSESSMENT_INSTRUMENT.version, composite_score: composite,
+      }).select('id').single()
+      if (error || !data) return { ok: false, error: friendly(error) }
+      const assessmentId = (data as { id: string }).id
+      const { error: scoreError } = await supabase.from('assessment_scores').insert(scores.map((s) => ({ assessment_id: assessmentId, domain: s.domain, score: s.score, notes: null })))
+      if (scoreError) {
+        await supabase.from('assessments').delete().eq('id', assessmentId)
+        return { ok: false, error: 'The scores could not be saved, so nothing was saved.' }
+      }
+      recordId = assessmentId
+      href = '/admin/participants/' + ids.client
+      savedTable = 'assessments'
+      message = 'Assessment saved for ' + (d.fields.client_label ?? 'the client') + '.'
+    } else if (kind === 'participant_document' && file) {
+      const decided = decideParticipantDocument({ name: file.name, type: file.type, size: file.size })
+      if (!decided.ok) return { ok: false, error: decided.reason }
+      const staffId = await currentStaffId(supabase)
+      const path = ids.client + '/' + Date.now() + '_' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+      const up = await supabase.storage.from(PARTICIPANT_DOCS_BUCKET).upload(path, Buffer.from(await file.arrayBuffer()), { contentType: decided.contentType, upsert: false })
+      if (up.error) return { ok: false, error: 'The file could not be uploaded. Nothing was saved.' }
+      const { data, error } = await supabase.from('participant_documents').insert({
+        participant_id: ids.client, uploaded_by_id: staffId, filename: file.name, storage_path: path, file_size_bytes: file.size,
+        mime_type: decided.contentType, category: v('doc_category') || 'other', description: v('description') || null,
+        is_confidential: v('confidential') === 'yes', expires_at: null, uploaded_at: new Date().toISOString(),
+      }).select('id').single()
+      if (error || !data) {
+        await supabase.storage.from(PARTICIPANT_DOCS_BUCKET).remove([path])
+        return { ok: false, error: friendly(error) }
+      }
+      recordId = (data as { id: string }).id
+      href = '/admin/participants/' + ids.client
+      savedTable = 'participant_documents'
+      message = 'Document saved on ' + (d.fields.client_label ?? 'the client') + '\'s record.'
+    } else if (kind === 'donor') {
+      const r = await createDonor({
+        display_name: v('name'), first_name: v('first_name') || null, last_name: v('last_name') || null,
+        email: v('email') || null, phone: v('phone') || null, donor_type: v('donor_type') as DonorType, notes: v('notes') || null,
+      })
+      if (!r.ok) return { ok: false, error: r.error }
+      recordId = r.donor_id ?? null
+      href = recordId ? '/admin/donors/' + recordId : href
+      savedTable = 'donors'
+      message = 'Donor saved.'
+    } else if (kind === 'gift') {
+      const r = await recordGift({
+        donor_id: ids.donor, amount_cents: moneyToCents(v('amount')) ?? 0, gift_date: v('gift_date'),
+        method: v('method') as GiftMethod, designation: v('designation') || null, notes: v('notes') || null,
+      })
+      if (!r.ok) return { ok: false, error: r.error }
+      recordId = r.gift_id ?? null
+      href = '/admin/donors/' + ids.donor
+      savedTable = 'donor_gifts'
+      message = 'Gift recorded.'
+    } else if (kind === 'hr_job_description') {
+      const r = await saveJobDescription(fd({ title: v('title'), summary: v('summary'), duties: v('duties'), qualifications: v('qualifications'), reports_to: v('reports_to') }))
+      if (!r.ok) return { ok: false, error: r.error }
+      recordId = r.data?.id ?? null
+      savedTable = 'vs_job_descriptions'
+      message = 'Job description saved.'
+    } else if (kind === 'hr_onboarding') {
+      const r = await createOnboarding(fd({
+        full_name: v('full_name'), email: v('email').toLowerCase(), access_role: v('access_role'), start_date: v('start_date'),
+        job_description_id: ids.job_description ?? '', handbook_id: ids.handbook ?? '', notes: v('notes'),
+      }))
+      if (!r.ok) return { ok: false, error: r.error }
+      recordId = r.data?.id ?? null
+      savedTable = 'vs_onboarding'
+      message = 'New hire saved with their role. No email was sent.'
+    } else if (kind === 'coalition_checkin') {
+      const due = /^\d{4}-\d{2}-\d{2}$/.test(v('next_checkin_due')) ? v('next_checkin_due') : null
+      const { data, error } = await supabase.from('vs_partner_checkins').insert({
+        organization_id: ids.organization, occurred_on: v('occurred_on'), method: v('checkin_method') || 'meeting',
+        attendees: v('attendees') || null, summary: v('summary'), next_steps: v('next_steps') || null,
+        next_checkin_due: due && due >= v('occurred_on') ? due : null, logged_by_name: getOperatorDisplayName(user),
+      }).select('id').single()
+      if (error || !data) return { ok: false, error: friendly(error) }
+      recordId = (data as { id: string }).id
+      href = '/admin/coalition/' + ids.organization
+      savedTable = 'vs_partner_checkins'
+      message = 'Partner check-in saved.'
+    } else if (kind === 'obr_evidence') {
+      const { data: profile } = await supabase.from('vs_obr_profiles').select('id').eq('is_self', true).limit(1).maybeSingle()
+      const profileId = (profile as { id: string } | null)?.id
+      if (!profileId) return { ok: false, error: 'Start the Vizionz Sankofa OBR profile on the OBR screen first. Nothing was saved.' }
+      const { data, error } = await supabase.from('vs_obr_evidence').upsert({
+        profile_id: profileId, item_key: v('item'), label: v('item_label'), status: v('obr_status') || 'on_file',
+        source: v('source') || null, notes: v('notes') || null, attested_by_name: getOperatorDisplayName(user), attested_at: new Date().toISOString(),
+      }, { onConflict: 'profile_id,item_key' }).select('id').single()
+      if (error || !data) return { ok: false, error: friendly(error) }
+      recordId = (data as { id: string }).id
+      href = '/admin/obr/' + profileId
+      savedTable = 'vs_obr_evidence'
+      message = 'OBR checklist item saved.'
     } else if (kind === 'library_document' && file) {
       const p = await generateUploadPath(file.name)
       if (!p.ok) return { ok: false, error: p.error }

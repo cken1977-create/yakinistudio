@@ -67,6 +67,13 @@ EXCEPTION WHEN insufficient_privilege THEN RAISE NOTICE 'PASS: leadership cannot
 END $$;
 
 SELECT vs_test.login('00000000-0000-0000-0000-0000000000a1', 'test.operator@example.test');
+-- Rule 1 (Dec 16, 2026): an invite carries a role, so only executives create one.
+DO $$ BEGIN
+  INSERT INTO vs_invites (email, access_role) VALUES ('test.sneaky@example.test', 'case_manager');
+  RAISE EXCEPTION 'FAIL: operator created an invite';
+EXCEPTION WHEN insufficient_privilege THEN RAISE NOTICE 'PASS: operators cannot invite';
+END $$;
+SELECT vs_test.login('00000000-0000-0000-0000-0000000000e1', 'test.exec@example.test');
 INSERT INTO vs_invites (id, email, display_name, access_role, staff_id) VALUES
   ('00000000-0000-0000-0000-0000000019a1', 'test.invitee@example.test', 'Test CaseMgr C', 'case_manager',
    '00000000-0000-0000-0000-00000000cccc');
@@ -80,7 +87,7 @@ DO $$ BEGIN
   RAISE EXCEPTION 'FAIL: mixed-case invite email accepted';
 EXCEPTION WHEN check_violation THEN RAISE NOTICE 'PASS: invite emails are stored lowercase';
 END $$;
-SELECT vs_test.ok((SELECT invited_by = '00000000-0000-0000-0000-0000000000a1' FROM vs_invites
+SELECT vs_test.ok((SELECT invited_by = '00000000-0000-0000-0000-0000000000e1' FROM vs_invites
   WHERE id = '00000000-0000-0000-0000-0000000019a1'), 'invite records who invited');
 
 SELECT vs_test.login('00000000-0000-0000-0000-0000000000c8', 'test.stranger@example.test');

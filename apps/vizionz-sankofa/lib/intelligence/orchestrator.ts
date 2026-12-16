@@ -61,6 +61,8 @@ export type AskOptions = {
   executeTool?: (name: string, input: Record<string, unknown>, ctx: ToolContext) => Promise<ToolResult>
   /** Called with every payload just before it is sent to the provider. */
   onOutbound?: (payload: Anthropic.MessageCreateParamsNonStreaming) => void
+  /** Kupenda passes its own role-aware prompt; defaults to the original one. */
+  systemPrompt?: string
 }
 
 // ─── Anthropic client (singleton) ────────────────────────────────────────
@@ -89,7 +91,7 @@ export async function ask(
   const { vault, toolContext } = opts
   const client = opts.client ?? getClient()
   const runTool = opts.executeTool ?? defaultExecuteTool
-  const systemPrompt = buildSystemPrompt()
+  const systemPrompt = opts.systemPrompt ?? buildSystemPrompt()
   const toolDefinitions = getToolDefinitions(toolContext)
 
   const send = async (params: Anthropic.MessageCreateParamsNonStreaming) => {
@@ -163,7 +165,7 @@ export async function ask(
       continue
     }
 
-    return finish(response.content, 'Yakini Intelligence did not produce an answer.')
+    return finish(response.content, 'No answer came back. Please ask again.')
   }
 
   const finalResponse = await send({
@@ -203,7 +205,9 @@ function dedupeCitations(citations: Citation[]): Citation[] {
           ? `participant:${c.participant_id}`
           : c.source_type === 'donor'
             ? `donor:${c.donor_id}`
-            : `intake:${c.intake_id}`
+            : c.source_type === 'records'
+              ? `records:${c.record_label}`
+              : `intake:${c.intake_id}`
     if (seen.has(key)) continue
     seen.add(key)
     out.push(c)
