@@ -46,6 +46,7 @@ export function AdminSectionNav({ accessRole }: { accessRole: VsAccessRole | nul
         @media (min-width: 900px) {
           .vs-admin-section-nav ul { flex-wrap: wrap !important; overflow-x: visible !important; justify-content: center; row-gap: 0; }
           .vs-admin-section-nav a { padding: 0 10px !important; min-height: 40px !important; }
+          .vs-admin-section-nav a[data-featured="assistant"] { padding: 0 16px !important; min-height: 36px !important; }
         }
       `}</style>
       <ul
@@ -63,12 +64,32 @@ export function AdminSectionNav({ accessRole }: { accessRole: VsAccessRole | nul
       >
         {items.map((s) => {
           const active = isActiveSection(s.href, pathname)
+          // "Tell the Assistant" is drawn as a solid red button so it stands out.
+          const featured = s.href === '/admin/assistant'
           return (
-            <li key={s.href} style={{ flex: '0 0 auto' }}>
+            <li key={s.href} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center' }}>
               <Link
                 href={s.href}
                 aria-current={active ? 'page' : undefined}
-                style={{
+                data-featured={featured ? 'assistant' : undefined}
+                style={featured ? {
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  minHeight: '36px',
+                  margin: '4px 8px 4px 0',
+                  padding: '0 14px',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  whiteSpace: 'nowrap',
+                  textDecoration: 'none',
+                  color: '#FFFFFF',
+                  background: '#CE1126',
+                  borderRadius: '6px',
+                  borderBottom: active ? '3px solid #0A2548' : '3px solid transparent',
+                  fontFamily: 'ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace',
+                } : {
                   display: 'inline-flex',
                   alignItems: 'center',
                   minHeight: '44px',

@@ -127,7 +127,7 @@ export function AssistantClient() {
       setEditing(false)
       setAnswer('')
     } catch {
-      setError('Could not reach the assistant. Check your connection. Nothing was saved.')
+      setError('Could not reach Kupenda. Check your connection. Nothing was saved.')
     } finally {
       setBusy(false)
     }
@@ -236,7 +236,7 @@ export function AssistantClient() {
       <div style={box}>
         <label htmlFor="assistant-words" style={{ display: 'block', fontSize: 20, fontWeight: 600, marginBottom: 8 }}>Ask Kupenda, or tell it what happened</label>
         <p style={{ fontSize: 16, marginTop: 0 }}>
-          Type in your own words, or press the microphone and say it. Ask: “How many people did we serve in 2024?” Or tell it: “Enrolled Maria in the spring Business Builder cohort today.”
+          Type it in your own words, or press the microphone and say it. Ask: “How many people did we serve in 2024?” Or tell it: “Paid $120 to Sample Office Supply for printer paper with check 1080.”
         </p>
         <textarea id="assistant-words" value={words} onChange={(e: ChangeEvent<HTMLTextAreaElement>) => { setWords(e.target.value); setVia('text') }}
           rows={3} style={{ ...field, fontSize: 19 }} placeholder="Ask a question or say what happened" />
