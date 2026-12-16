@@ -90,6 +90,10 @@ function orderNotice() {
 }
 
 const HERO_ALT = "Close-up of glazed salmon topped with shrimp over yellow rice";
+const GREEN_CHILE_BOWL_ALT =
+  "Two seasoned chicken thighs in green chile lemon pepper sauce over garlic mashed potatoes in a bowl, with a charred lemon half and cilantro";
+const JERK_BOWL_ALT =
+  "Sliced jerk chicken over yellow turmeric rice in a bowl, with lime wedges, scallions, cilantro and a small cup of sauce";
 const SALMON_ALT = "Glazed salmon with shrimp and yellow rice on a white plate";
 const CHICKEN_ALT =
   "Stuffed chicken breast with orange sauce and green onions on mashed potatoes";
@@ -126,6 +130,8 @@ function choiceSide() {
         </ul>
       </div>`;
 }
+
+const BOWL_SIZES = "(min-width: 900px) 560px, (min-width: 640px) 46vw, calc(100vw - 32px)";
 
 function choiceBase() {
   return `<div class="choice">
@@ -779,12 +785,18 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
         font-size: 1.25rem;
         text-underline-offset: 4px;
       }
-      #bowls .cards { gap: 0; margin-top: 18px; }
-      #bowls .card { padding: 22px 0; border-top: 1px solid var(--line); }
-      #bowls .card:first-child { border-top: 1px solid var(--gold); }
-      #bowls .card-body { padding: 0; }
-      #bowls .card-top { border-bottom: 0; padding-bottom: 0; margin-bottom: 8px; }
-      #bowls .price { font-size: clamp(1.8rem, 6vw, 2.6rem); }
+      #bowls .cards { gap: clamp(48px, 9vw, 90px); margin-top: 26px; }
+      #bowls .card { display: block; }
+      #bowls .card-body { padding: 22px 0 0; }
+      #bowls h3 { font-size: clamp(1.9rem, 6.4vw, 2.7rem); }
+      #bowls .price { font-size: clamp(2.1rem, 7vw, 3.2rem); }
+      #bowls .choice { margin-top: 0; }
+      #bowls .choice p { font-size: 1.05rem; color: #ecdcc7; }
+      #bowls .upsell { margin-top: clamp(28px, 5vw, 48px); padding-top: 14px; border-top: 1px solid var(--line); }
+      @media (min-width: 640px) {
+        #bowls .cards { grid-template-columns: 1fr 1fr; column-gap: clamp(28px, 4vw, 56px); align-items: start; }
+        #bowls h3 { min-height: 2em; }
+      }
       .kitchen-grid { display: grid; gap: 14px; margin-top: 26px; grid-template-columns: 1fr 1fr; }
       .kitchen-grid figure { position: relative; margin: 0; overflow: hidden; box-shadow: 0 24px 50px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(227, 169, 72, 0.35); }
       .kitchen-grid img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
@@ -842,8 +854,6 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
         transform: none;
         transition: opacity 0.9s ease 0.2s, transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s;
       }
-      html.motion #bowls .card .card-body { transform: translate3d(-40px, 0, 0); }
-      html.motion #bowls .card.shown .card-body { transform: none; }
       @media (min-width: 640px) {
         .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
         .kitchen-grid { grid-template-columns: 5fr 3.5fr; grid-template-rows: auto auto; }
@@ -942,10 +952,8 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
         }
         #plates .card:nth-child(even) picture { grid-column: 6 / 13; }
         #plates .card:nth-child(even) .card-body { grid-column: 1 / 7; }
-        #bowls .cards { grid-template-columns: 1fr 1fr; column-gap: 56px; }
-        #bowls .card { display: block; }
         .marquee-group li { font-size: clamp(2.2rem, 3.6vw, 3.6rem); }
-        #plates .wrap, #kitchen .wrap { width: min(1240px, calc(100% - 64px)); }
+        #plates .wrap, #bowls .wrap, #kitchen .wrap { width: min(1240px, calc(100% - 64px)); }
       }
       @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior: auto; }
@@ -1075,6 +1083,10 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
           <p class="lede">One size, ${bowlPrice} flat.</p>
           <div class="cards">
             <article class="card">
+              <picture>
+                <source type="image/webp" srcset="images/bowl-green-chile-lemon-pepper-640.webp 640w, images/bowl-green-chile-lemon-pepper.webp 1080w" sizes="${BOWL_SIZES}">
+                <img src="images/bowl-green-chile-lemon-pepper.jpg" srcset="images/bowl-green-chile-lemon-pepper-640.jpg 640w, images/bowl-green-chile-lemon-pepper.jpg 1080w" sizes="${BOWL_SIZES}" width="1080" height="864" alt="${escapeHtml(GREEN_CHILE_BOWL_ALT)}" loading="lazy" decoding="async">
+              </picture>
               <div class="card-body">
                 <div class="card-top">
                   <h3>Green Chile Lemon Pepper Bowl</h3>
@@ -1084,6 +1096,10 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
               </div>
             </article>
             <article class="card">
+              <picture>
+                <source type="image/webp" srcset="images/bowl-jerk-chicken-640.webp 640w, images/bowl-jerk-chicken.webp 1080w" sizes="${BOWL_SIZES}">
+                <img src="images/bowl-jerk-chicken.jpg" srcset="images/bowl-jerk-chicken-640.jpg 640w, images/bowl-jerk-chicken.jpg 1080w" sizes="${BOWL_SIZES}" width="1080" height="864" alt="${escapeHtml(JERK_BOWL_ALT)}" loading="lazy" decoding="async">
+              </picture>
               <div class="card-body">
                 <div class="card-top">
                   <h3>Jerk Chicken Bowl</h3>
@@ -1293,6 +1309,14 @@ const COPIES = [
   ["assets/images/chicken-hero.webp", "public/images/chicken-hero.webp"],
   ["assets/images/chicken.jpg", "public/images/chicken.jpg"],
   ["assets/images/chicken.webp", "public/images/chicken.webp"],
+  ["assets/images/bowl-green-chile-lemon-pepper.jpg", "public/images/bowl-green-chile-lemon-pepper.jpg"],
+  ["assets/images/bowl-green-chile-lemon-pepper.webp", "public/images/bowl-green-chile-lemon-pepper.webp"],
+  ["assets/images/bowl-green-chile-lemon-pepper-640.jpg", "public/images/bowl-green-chile-lemon-pepper-640.jpg"],
+  ["assets/images/bowl-green-chile-lemon-pepper-640.webp", "public/images/bowl-green-chile-lemon-pepper-640.webp"],
+  ["assets/images/bowl-jerk-chicken.jpg", "public/images/bowl-jerk-chicken.jpg"],
+  ["assets/images/bowl-jerk-chicken.webp", "public/images/bowl-jerk-chicken.webp"],
+  ["assets/images/bowl-jerk-chicken-640.jpg", "public/images/bowl-jerk-chicken-640.jpg"],
+  ["assets/images/bowl-jerk-chicken-640.webp", "public/images/bowl-jerk-chicken-640.webp"],
   ["assets/images/favicon.png", "public/favicon.png"],
   ["assets/images/apple-touch-icon.png", "public/apple-touch-icon.png"],
   ["assets/fonts/cormorant-garamond-latin.woff2", "public/fonts/cormorant-garamond-latin.woff2"],

@@ -57,4 +57,4 @@ Motion: the load-in, headline words, ember glow, light sweep, button pulse, pric
 
 ## Photos and type
 
-Food photos are the two real plates in `assets/originals/`. The build ships resized copies only. Do not add a bowl photo. Headings use Cormorant Garamond, body text uses Inter, and small labels use JetBrains Mono. The files are in `assets/fonts/` and load with font-display swap.
+Food photos are the two real plates in `assets/originals/`. The build ships resized copies only. The two bowls now use photo cards too (bowl-green-chile-lemon-pepper and bowl-jerk-chicken, each in jpg and webp at 1080 and 640 wide, cropped to 5:4 from the approved bowl images). Headings use Cormorant Garamond, body text uses Inter, and small labels use JetBrains Mono. The files are in `assets/fonts/` and load with font-display swap.

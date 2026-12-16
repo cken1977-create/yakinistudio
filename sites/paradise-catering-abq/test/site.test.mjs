@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, stat } from "node:fs/promises";
+import { statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as cfg from "../site.config.mjs";
@@ -158,7 +159,26 @@ function assertDefaultPage(html) {
   assert.doesNotMatch(bowls, /drink/i);
   assert.doesNotMatch(bowls, /mini dessert/i);
   assert.doesNotMatch(bowls, /Choose 1 side/);
-  assert.doesNotMatch(bowls, /<img/i);
+  // Bowls now carry real photo menu cards (Clarence's request, Dec 15 2026), replacing the old "no bowl photo" rule.
+  assert.equal((bowls.match(/<img /g) || []).length, 2);
+  for (const name of ["bowl-green-chile-lemon-pepper", "bowl-jerk-chicken"]) {
+    assert.match(bowls, new RegExp('<source type="image/webp" srcset="images/' + name + '-640\\.webp 640w, images/' + name + '\\.webp 1080w" sizes="[^"]+">'));
+    assert.match(bowls, new RegExp('<img src="images/' + name + '\\.jpg" srcset="images/' + name + '-640\\.jpg 640w, images/' + name + '\\.jpg 1080w" sizes="[^"]+" width="1080" height="864" alt="[^"]+" loading="lazy"'));
+    for (const ext of ["jpg", "webp"]) {
+      for (const suffix of ["", "-640"]) {
+        assert.ok(statSync(join(root, "public", "images", name + suffix + "." + ext)).size > 0, name + suffix + "." + ext);
+      }
+    }
+  }
+  const bowlCards = bowls.split('<article class="card">').slice(1).map((c) => c.split("</article>")[0]);
+  assert.equal(bowlCards.length, 2);
+  for (const c of bowlCards) {
+    assert.match(c, /<picture>/);
+    assert.match(c, /<p class="price">\$15<\/p>/);
+    assert.ok(c.includes(BOWL_BASE));
+    assert.doesNotMatch(c, /dessert/i);
+  }
+  assert.doesNotMatch(html, /chixn/i);
 
   const plates = section(html, "plates");
   assert.ok(plates.includes(MINI), "plates mini dessert");
