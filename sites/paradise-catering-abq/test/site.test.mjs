@@ -421,3 +421,42 @@ test("catering section top has an intro, Start your catering order, and the cros
   for (let i = 1; i <= 4; i++) await readFile(join(root, "public", "catering-bg", "catering-bg-" + i + ".webp"));
   await readFile(join(root, "public", "nav.js"));
 });
+
+test("catering section explains the packages, locked tier prices, 10-guest minimum and service add-ons", async () => {
+  await runBuild();
+  const html = await readFile(indexPath, "utf8");
+  const start = html.indexOf('id="catering-prices"');
+  assert.ok(start > html.indexOf('id="catering-details"'), "price explainer is inside the catering details");
+  const sec = html.slice(start, html.indexOf('<h3 class="group">What we cater</h3>', start));
+  for (const name of ["Bowl Spread", "Plate Spread", "Feast"]) assert.ok(sec.includes("<h4>" + name + "</h4>"), name);
+  assert.ok(sec.includes("1 base: garlic mashed potatoes or turmeric basil rice"));
+  assert.ok(sec.includes("Garlic toast and mango pineapple slaw"));
+  assert.ok(sec.includes("1 side: vegetable medley or Creole street corn"));
+  assert.ok(sec.includes("<li>2 meats</li>"));
+  const rows = [
+    ["Tier 1", "$17", "$24", "$29"],
+    ["Tier 2", "$21", "$28", "$33"],
+    ["Tier 3", "$23", "$30", "$35"],
+    ["Tier 4", "$29", "$36", "$39"],
+  ];
+  for (const [tier, b, p, f] of rows) {
+    const i = sec.indexOf('<th scope="row">' + tier);
+    assert.ok(i > 0, tier);
+    const row = sec.slice(i, sec.indexOf("</tr>", i));
+    const nums = [...row.matchAll(/class="num">(\$\d+)</g)].map((m) => m[1]);
+    assert.deepEqual(nums, [b, p, f], tier + " prices");
+  }
+  for (const meat of ["pulled pork", "Pork ribs", "smoked sausage", "catfish", "turkey breast", "brisket", "Bayou Stuffed Chicken", "oxtail", "salmon with blackened shrimp"]) {
+    assert.ok(sec.includes(meat), meat);
+  }
+  assert.ok(sec.includes("Minimum 10 guests"));
+  assert.doesNotMatch(sec, /15 guests|15-guest/);
+  assert.ok(sec.includes("Drop-off: +$2 per guest"));
+  assert.ok(sec.includes("Full service: +$6 per guest"));
+  assert.ok(sec.includes("25 &times; $24 = $600"));
+  assert.ok(sec.includes("Deposit and final details confirmed when we call you back."));
+  assert.doesNotMatch(sec, /deposit[^<]*\d+\s*%|\d+\s*%[^<]*deposit/i);
+  assert.ok(sec.includes('<a class="btn" href="tel:+15058959558">Call to order: (505) 895-9558</a>'));
+  assert.doesNotMatch(sec, /sms:|checkout|text us/i);
+  assert.doesNotMatch(sec, /chixn|golden ember/i);
+});

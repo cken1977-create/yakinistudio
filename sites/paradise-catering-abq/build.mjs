@@ -1383,6 +1383,52 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
       .catering-call { margin: 0; color: var(--cream); }
       .catering-call a { color: var(--gold); text-underline-offset: 4px; }
       #catering-details { padding-top: 40px; }
+
+      /* catering packages and locked prices */
+      .catering-prices { margin: 0 0 36px; }
+      .catering-prices .cp-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 18px; }
+      .catering-prices h3.group { margin-top: 0; font-size: 1.9rem; }
+      .cp-min { margin: 0; padding: 6px 14px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold); font-size: 0.95rem; letter-spacing: 0.02em; }
+      .cp-lead { max-width: 720px; margin: 6px 0 18px; color: var(--cream); }
+      .cp-packages { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .cp-packages li { background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--orange); border-radius: 10px; padding: 18px 18px 16px; }
+      .cp-packages h4 { margin: 0 0 4px; font-family: var(--display); font-size: 1.55rem; color: var(--cream); font-weight: 600; }
+      .cp-from { margin: 0 0 10px; color: var(--gold); font-size: 0.95rem; }
+      .cp-from strong { font-size: 1.35rem; }
+      .cp-packages ul { margin: 0; padding-left: 18px; color: var(--cream); }
+      .cp-packages li li { background: none; border: 0; border-radius: 0; padding: 2px 0; }
+      .cp-sub { margin: 28px 0 10px; font-family: var(--display); font-size: 1.4rem; color: var(--gold); font-weight: 600; }
+      .cp-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+      .cp-table { width: 100%; border-collapse: collapse; min-width: 560px; }
+      .cp-table th, .cp-table td { padding: 12px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); color: var(--cream); }
+      .cp-table thead th { color: var(--gold); font-weight: 600; background: var(--charcoal); }
+      .cp-table td.num, .cp-table th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+      .cp-table tbody tr:last-child td, .cp-table tbody tr:last-child th { border-bottom: 0; }
+      .cp-table tbody th { font-weight: 600; color: var(--cream); white-space: nowrap; }
+      .cp-table .cp-tier-meats { color: var(--cream); }
+      .cp-note { margin: 8px 0 0; font-size: 0.92rem; color: var(--cream); opacity: 0.85; }
+      .cp-service { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .cp-service li { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; color: var(--cream); }
+      .cp-service strong { display: block; color: var(--gold); font-size: 1.1rem; margin-bottom: 4px; }
+      .cp-example { margin: 26px 0 0; padding: 18px 20px; border-left: 4px solid var(--gold); background: var(--panel); border-radius: 0 10px 10px 0; color: var(--cream); }
+      .cp-example p { margin: 0; }
+      .cp-example .cp-example-total { margin-top: 6px; font-family: var(--display); font-size: 1.5rem; color: var(--gold); }
+      .cp-deposit { margin: 14px 0 0; color: var(--cream); }
+      .cp-cta { margin: 22px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+      .cp-cta .btn { width: auto; min-width: 280px; border-radius: 8px; text-decoration: none; }
+      @media (max-width: 860px) {
+        .cp-packages, .cp-service { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 639px) {
+        .cp-table { min-width: 0; table-layout: fixed; }
+        .cp-table th, .cp-table td { padding: 10px 6px; font-size: 0.84rem; overflow-wrap: normal; }
+        .cp-table th:first-child, .cp-table td:first-child { width: 22%; }
+        .cp-table th.num, .cp-table td.num { width: 15%; }
+        .cp-table td.num, .cp-table th.num { white-space: normal; }
+        .cp-table tbody th { white-space: normal; }
+        .cp-cta .btn { width: 100%; }
+        .catering-prices h3.group { font-size: 1.6rem; }
+      }
       @media (max-width: 639px) {
         .catering-hero { padding: 64px 0 52px; }
         .catering-shade { background: linear-gradient(180deg, rgba(15, 15, 15, 0.82) 0%, rgba(15, 15, 15, 0.78) 60%, rgba(15, 15, 15, 0.96) 100%); }
@@ -1781,6 +1827,76 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
           </div>
         </div>
         <div class="wrap" id="catering-details">
+          <div class="catering-prices" id="catering-prices">
+            <div class="cp-head">
+              <h3 class="group">Catering packages and prices</h3>
+              <p class="cp-min">Minimum 10 guests</p>
+            </div>
+            <p class="cp-lead">Pick a package, then pick your meats. Every package has a per-guest price that includes a Tier 1 meat. Premium meats move you up a tier. Prices below are per guest for pickup.</p>
+            <ul class="cp-packages">
+              <li>
+                <h4>Bowl Spread</h4>
+                <p class="cp-from">From <strong>$17</strong> per guest</p>
+                <ul>
+                  <li>1 meat</li>
+                  <li>1 base: garlic mashed potatoes or turmeric basil rice</li>
+                  <li>Drink: lemonade or sweet tea</li>
+                </ul>
+              </li>
+              <li>
+                <h4>Plate Spread</h4>
+                <p class="cp-from">From <strong>$24</strong> per guest</p>
+                <ul>
+                  <li>1 meat</li>
+                  <li>Garlic toast and mango pineapple slaw</li>
+                  <li>1 side: vegetable medley or Creole street corn</li>
+                  <li>Dessert cup and drink</li>
+                </ul>
+              </li>
+              <li>
+                <h4>Feast</h4>
+                <p class="cp-from">From <strong>$29</strong> per guest</p>
+                <ul>
+                  <li>2 meats</li>
+                  <li>Garlic toast and mango pineapple slaw</li>
+                  <li>2 sides</li>
+                  <li>Dessert cup and drink</li>
+                </ul>
+              </li>
+            </ul>
+
+            <h4 class="cp-sub">Meat tiers</h4>
+            <div class="cp-table-wrap">
+              <table class="cp-table">
+                <thead>
+                  <tr><th scope="col">Tier</th><th scope="col">Meats</th><th scope="col" class="num">Bowl<br>Spread</th><th scope="col" class="num">Plate<br>Spread</th><th scope="col" class="num">Feast</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">Tier 1<br>Included</th><td class="cp-tier-meats">Chicken thigh, breast or leg quarter; jerk chicken; wings; pulled pork</td><td class="num">$17</td><td class="num">$24</td><td class="num">$29</td></tr>
+                  <tr><th scope="row">Tier 2<br>+$4</th><td class="cp-tier-meats">Pork ribs; smoked sausage; catfish; turkey breast</td><td class="num">$21</td><td class="num">$28</td><td class="num">$33</td></tr>
+                  <tr><th scope="row">Tier 3<br>+$6</th><td class="cp-tier-meats">Sirloin; flank steak; shrimp; lamb; brisket; Bayou Stuffed Chicken</td><td class="num">$23</td><td class="num">$30</td><td class="num">$35</td></tr>
+                  <tr><th scope="row">Tier 4<br>+$12 (+$10 Feast)</th><td class="cp-tier-meats">Beef short rib; salmon; salmon with blackened shrimp; oxtail</td><td class="num">$29</td><td class="num">$36</td><td class="num">$39</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="cp-note">Prices are per guest, pickup.</p>
+
+            <h4 class="cp-sub">Service</h4>
+            <ul class="cp-service">
+              <li><strong>Pickup</strong>Included in the prices above.</li>
+              <li><strong>Drop-off: +$2 per guest</strong>Added to the pickup price.</li>
+              <li><strong>Full service: +$6 per guest</strong>Added to the pickup price.</li>
+            </ul>
+
+            <div class="cp-example">
+              <p>Example: 25 guests, Plate Spread, Tier 1, pickup</p>
+              <p class="cp-example-total">25 &times; $24 = $600</p>
+            </div>
+            <p class="cp-deposit">Deposit and final details confirmed when we call you back.</p>
+            <div class="cp-cta">
+              <a class="btn" href="${tel}">Call to order: ${phone}</a>
+            </div>
+          </div>
           <h3 class="group">What we cater</h3>
           <ul class="pillars">
             <li>Smoked &amp; Fire-Grilled Chicken Spreads</li>
