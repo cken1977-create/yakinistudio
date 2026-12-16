@@ -422,17 +422,22 @@ test("catering section top has an intro, Start your catering order, and the cros
   await readFile(join(root, "public", "nav.js"));
 });
 
+const cateringSec = (html) => {
+  const start = html.indexOf('id="catering-prices"');
+  assert.ok(start > html.indexOf('id="catering-details"'), "price explainer is inside the catering details");
+  return html.slice(start, html.indexOf('<h3 class="group">What we cater</h3>', start));
+};
+
 test("catering section explains the packages, locked tier prices, 10-guest minimum and service add-ons", async () => {
   await runBuild();
   const html = await readFile(indexPath, "utf8");
-  const start = html.indexOf('id="catering-prices"');
-  assert.ok(start > html.indexOf('id="catering-details"'), "price explainer is inside the catering details");
-  const sec = html.slice(start, html.indexOf('<h3 class="group">What we cater</h3>', start));
-  for (const name of ["Bowl Spread", "Plate Spread", "Feast"]) assert.ok(sec.includes("<h4>" + name + "</h4>"), name);
-  assert.ok(sec.includes("1 base: garlic mashed potatoes or turmeric basil rice"));
-  assert.ok(sec.includes("Garlic toast and mango pineapple slaw"));
-  assert.ok(sec.includes("1 side: vegetable medley or Creole street corn"));
-  assert.ok(sec.includes("<li>2 meats</li>"));
+  const sec = cateringSec(html);
+  for (const name of ["The Gathering", "The Spread", "The Feast"]) assert.ok(sec.includes("<h4>" + name + "</h4>"), name);
+  assert.ok(sec.includes("<li>1 meat of your choice</li>"));
+  assert.ok(sec.includes("<li>2 meats of your choice</li>"));
+  assert.ok(sec.includes("<li>3 meats of your choice</li>"));
+  assert.ok(sec.includes("<li>2 sides of your choice</li>"));
+  assert.equal(sec.split("<li>3 sides of your choice</li>").length - 1, 2);
   const rows = [
     ["Tier 1", "$17", "$24", "$29"],
     ["Tier 2", "$21", "$28", "$33"],
@@ -459,4 +464,45 @@ test("catering section explains the packages, locked tier prices, 10-guest minim
   assert.ok(sec.includes('<a class="btn" href="tel:+15058959558">Call to order: (505) 895-9558</a>'));
   assert.doesNotMatch(sec, /sms:|checkout|text us/i);
   assert.doesNotMatch(sec, /chixn|golden ember/i);
+});
+
+test("catering section shows the approved standing menu, separate from the weekly plates", async () => {
+  await runBuild();
+  const html = await readFile(indexPath, "utf8");
+  const sec = cateringSec(html);
+  assert.ok(sec.includes("Catering is planned ahead from our standing catering menu. It is separate from our weekly plates, which change each week."));
+  for (const old of ["Bowl Spread", "Plate Spread", "<h4>Feast</h4>", "1 base: garlic mashed potatoes or turmeric basil rice", "Garlic toast and mango pineapple slaw", "1 side: vegetable medley or Creole street corn", "Dessert cup and drink"]) {
+    assert.ok(!sec.includes(old), "old weekly-plate card text gone: " + old);
+  }
+  assert.ok(sec.includes("Dessert optional: +$3 per guest"));
+  assert.ok(sec.includes("1 dessert of your choice, included"));
+  assert.ok(sec.includes("*Oxtail and salmon with blackened shrimp are offered only with The Gathering."));
+  assert.ok(sec.includes("priced at the highest tier you choose"));
+  assert.ok(sec.includes("Example: 25 guests, The Spread, Tier 1, pickup"));
+  assert.doesNotMatch(sec, /suggested/i);
+});
+
+test("catering choice lists: sides with premium marked, salads, breads, desserts, drinks", async () => {
+  await runBuild();
+  const html = await readFile(indexPath, "utf8");
+  const sec = cateringSec(html);
+  const groups = [...sec.matchAll(/<details class="cp-group"[^>]*>\s*<summary><span>([^<]+)<\/span>[\s\S]*?<ul class="cp-chips">([\s\S]*?)<\/ul>/g)];
+  const byName = Object.fromEntries(groups.map((g) => [g[1], g[2]]));
+  assert.deepEqual(Object.keys(byName), ["Sides", "Salads", "Breads", "Desserts", "Drinks"]);
+  const items = (g) => [...byName[g].matchAll(/<li(?: class="cp-prem")?>([^<]+)<\/li>/g)].map((m) => m[1]);
+  assert.equal(items("Sides").length, 18);
+  assert.equal(items("Salads").length, 5);
+  assert.equal(items("Breads").length, 4);
+  assert.equal(items("Desserts").length, 8);
+  assert.equal(items("Drinks").length, 4);
+  for (const s of ["Red beans and rice", "Smothered greens", "Candied yams", "Sausage over rice (premium)", "Baked mac and cheese", "Cajun potatoes", "Cornbread dressing"]) assert.ok(items("Sides").includes(s), s);
+  const prem = [...byName["Sides"].matchAll(/<li class="cp-prem">([^<]+)<\/li>/g)].map((m) => m[1]);
+  assert.deepEqual(prem, ["Green beans with smoked turkey (premium)", "Sausage over rice (premium)"]);
+  assert.ok(items("Salads").includes("Mango pineapple slaw") && items("Salads").includes("Cajun potato salad"));
+  assert.ok(items("Breads").includes("Garlic toast") && items("Breads").includes("Hawaiian rolls"));
+  for (const d of ["Peach Cobbler Cheesecake Pudding", "Lemon Blueberry Cheesecake Pudding", "Peach cobbler", "Red velvet cake", "Butter cake"]) assert.ok(items("Desserts").includes(d), d);
+  assert.ok(!items("Desserts").some((d) => /banana/i.test(d)), "no banana pudding");
+  assert.ok(sec.includes("Premium sides (green beans with smoked turkey, sausage over rice) are +$2 per guest."));
+  assert.ok(sec.includes("Dessert add-on for The Gathering and The Spread: +$3 per guest."));
+  assert.doesNotMatch(sec, /suggested/i);
 });

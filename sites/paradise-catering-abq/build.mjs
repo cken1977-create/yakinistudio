@@ -1386,6 +1386,18 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
 
       /* catering packages and locked prices */
       .catering-prices { margin: 0 0 36px; }
+      .cp-planned { margin: 0 0 10px; padding: 10px 14px; border-left: 4px solid var(--gold); background: var(--panel); color: var(--cream); font-weight: 600; }
+      .cp-groups { display: grid; gap: 10px; }
+      .cp-group { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+      .cp-group summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 16px; color: var(--cream); font-weight: 600; font-size: 1.05rem; }
+      .cp-group summary::-webkit-details-marker { display: none; }
+      .cp-group summary::after { content: "+"; color: var(--gold); font-size: 1.3rem; line-height: 1; }
+      .cp-group[open] summary::after { content: "−"; }
+      .cp-group .cp-count { margin-left: auto; color: var(--gold); font-weight: 400; font-size: 0.88rem; text-align: right; }
+      .cp-chips { list-style: none; margin: 0; padding: 0 14px 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+      .cp-chips li { margin: 0; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--charcoal); color: var(--cream); font-size: 0.92rem; line-height: 1.3; }
+      .cp-chips li.cp-prem { border-color: var(--gold); color: var(--gold); }
+      .cp-choices-note { margin: 0 0 10px; }
       .catering-prices .cp-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 18px; }
       .catering-prices h3.group { margin-top: 0; font-size: 1.9rem; }
       .cp-min { margin: 0; padding: 6px 14px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold); font-size: 0.95rem; letter-spacing: 0.02em; }
@@ -1832,35 +1844,39 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
               <h3 class="group">Catering packages and prices</h3>
               <p class="cp-min">Minimum 10 guests</p>
             </div>
-            <p class="cp-lead">Pick a package, then pick your meats. Every package has a per-guest price that includes a Tier 1 meat. Premium meats move you up a tier. Prices below are per guest for pickup.</p>
+            <p class="cp-planned">Catering is planned ahead from our standing catering menu. It is separate from our weekly plates, which change each week.</p>
+            <p class="cp-lead">Pick a package, then choose your meats, sides and more from the lists below. Every package has a per-guest price that includes Tier 1 meats. Premium meats move you up a tier. Prices below are per guest for pickup.</p>
             <ul class="cp-packages">
               <li>
-                <h4>Bowl Spread</h4>
+                <h4>The Gathering</h4>
                 <p class="cp-from">From <strong>$17</strong> per guest</p>
                 <ul>
-                  <li>1 meat</li>
-                  <li>1 base: garlic mashed potatoes or turmeric basil rice</li>
-                  <li>Drink: lemonade or sweet tea</li>
+                  <li>1 meat of your choice</li>
+                  <li>2 sides of your choice</li>
+                  <li>Bread of your choice</li>
+                  <li>Dessert optional: +$3 per guest</li>
                 </ul>
               </li>
               <li>
-                <h4>Plate Spread</h4>
+                <h4>The Spread</h4>
                 <p class="cp-from">From <strong>$24</strong> per guest</p>
                 <ul>
-                  <li>1 meat</li>
-                  <li>Garlic toast and mango pineapple slaw</li>
-                  <li>1 side: vegetable medley or Creole street corn</li>
-                  <li>Dessert cup and drink</li>
+                  <li>2 meats of your choice</li>
+                  <li>3 sides of your choice</li>
+                  <li>Bread of your choice</li>
+                  <li>Salad of your choice</li>
+                  <li>Dessert optional: +$3 per guest</li>
                 </ul>
               </li>
               <li>
-                <h4>Feast</h4>
+                <h4>The Feast</h4>
                 <p class="cp-from">From <strong>$29</strong> per guest</p>
                 <ul>
-                  <li>2 meats</li>
-                  <li>Garlic toast and mango pineapple slaw</li>
-                  <li>2 sides</li>
-                  <li>Dessert cup and drink</li>
+                  <li>3 meats of your choice</li>
+                  <li>3 sides of your choice</li>
+                  <li>Bread of your choice</li>
+                  <li>Salad of your choice</li>
+                  <li>1 dessert of your choice, included</li>
                 </ul>
               </li>
             </ul>
@@ -1869,17 +1885,43 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
             <div class="cp-table-wrap">
               <table class="cp-table">
                 <thead>
-                  <tr><th scope="col">Tier</th><th scope="col">Meats</th><th scope="col" class="num">Bowl<br>Spread</th><th scope="col" class="num">Plate<br>Spread</th><th scope="col" class="num">Feast</th></tr>
+                  <tr><th scope="col">Tier</th><th scope="col">Meats</th><th scope="col" class="num">The<br>Gathering</th><th scope="col" class="num">The<br>Spread</th><th scope="col" class="num">The<br>Feast</th></tr>
                 </thead>
                 <tbody>
                   <tr><th scope="row">Tier 1<br>Included</th><td class="cp-tier-meats">Chicken thigh, breast or leg quarter; jerk chicken; wings; pulled pork</td><td class="num">$17</td><td class="num">$24</td><td class="num">$29</td></tr>
                   <tr><th scope="row">Tier 2<br>+$4</th><td class="cp-tier-meats">Pork ribs; smoked sausage; catfish; turkey breast</td><td class="num">$21</td><td class="num">$28</td><td class="num">$33</td></tr>
                   <tr><th scope="row">Tier 3<br>+$6</th><td class="cp-tier-meats">Sirloin; flank steak; shrimp; lamb; brisket; Bayou Stuffed Chicken</td><td class="num">$23</td><td class="num">$30</td><td class="num">$35</td></tr>
-                  <tr><th scope="row">Tier 4<br>+$12 (+$10 Feast)</th><td class="cp-tier-meats">Beef short rib; salmon; salmon with blackened shrimp; oxtail</td><td class="num">$29</td><td class="num">$36</td><td class="num">$39</td></tr>
+                  <tr><th scope="row">Tier 4<br>+$12 (+$10 The Feast)</th><td class="cp-tier-meats">Beef short rib; salmon; salmon with blackened shrimp*; oxtail*</td><td class="num">$29</td><td class="num">$36</td><td class="num">$39</td></tr>
                 </tbody>
               </table>
             </div>
-            <p class="cp-note">Prices are per guest, pickup.</p>
+            <p class="cp-note">Prices are per guest, pickup. *Oxtail and salmon with blackened shrimp are offered only with The Gathering. If you choose meats from different tiers, the package is priced at the highest tier you choose.</p>
+
+            <h4 class="cp-sub" id="catering-choices">Your choices</h4>
+            <p class="cp-note cp-choices-note">Tap a group to see the choices.</p>
+            <div class="cp-groups">
+              <details class="cp-group" open>
+                <summary><span>Sides</span><span class="cp-count">18 choices, pick 2 or 3</span></summary>
+                <ul class="cp-chips"><li>Red beans and rice</li><li>Smothered greens</li><li>Candied yams</li><li>Garlic mashed potatoes</li><li>Turmeric basil rice</li><li>Vegetable medley</li><li>Creole street corn</li><li>Baked mac and cheese</li><li>Dirty rice</li><li>Jambalaya rice</li><li>Cabbage</li><li>Potato salad</li><li>Black-eyed peas</li><li>Fried okra</li><li>Cornbread dressing</li><li>Cajun potatoes</li><li class="cp-prem">Green beans with smoked turkey (premium)</li><li class="cp-prem">Sausage over rice (premium)</li></ul>
+              </details>
+              <details class="cp-group">
+                <summary><span>Salads</span><span class="cp-count">5 choices, The Spread and The Feast</span></summary>
+                <ul class="cp-chips"><li>Mango pineapple slaw</li><li>Classic coleslaw</li><li>Garden salad</li><li>Pasta salad</li><li>Cajun potato salad</li></ul>
+              </details>
+              <details class="cp-group">
+                <summary><span>Breads</span><span class="cp-count">4 choices</span></summary>
+                <ul class="cp-chips"><li>Garlic toast</li><li>Cornbread</li><li>Honey butter rolls</li><li>Hawaiian rolls</li></ul>
+              </details>
+              <details class="cp-group">
+                <summary><span>Desserts</span><span class="cp-count">8 choices, 1 on The Feast</span></summary>
+                <ul class="cp-chips"><li>Peach Cobbler Cheesecake Pudding</li><li>Lemon Blueberry Cheesecake Pudding</li><li>Peach cobbler</li><li>Sweet potato pie</li><li>Pound cake</li><li>Red velvet cake</li><li>Bread pudding</li><li>Butter cake</li></ul>
+              </details>
+              <details class="cp-group">
+                <summary><span>Drinks</span><span class="cp-count">4 choices, available separately</span></summary>
+                <ul class="cp-chips"><li>Blueberry lemonade</li><li>Strawberry lemonade</li><li>Mango lemonade</li><li>Sweet tea</li></ul>
+              </details>
+            </div>
+            <p class="cp-note">Premium sides (green beans with smoked turkey, sausage over rice) are +$2 per guest. Dessert add-on for The Gathering and The Spread: +$3 per guest.</p>
 
             <h4 class="cp-sub">Service</h4>
             <ul class="cp-service">
@@ -1889,7 +1931,7 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
             </ul>
 
             <div class="cp-example">
-              <p>Example: 25 guests, Plate Spread, Tier 1, pickup</p>
+              <p>Example: 25 guests, The Spread, Tier 1, pickup</p>
               <p class="cp-example-total">25 &times; $24 = $600</p>
             </div>
             <p class="cp-deposit">Deposit and final details confirmed when we call you back.</p>
