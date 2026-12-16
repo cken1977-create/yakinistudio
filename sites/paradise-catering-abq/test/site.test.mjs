@@ -70,10 +70,10 @@ function assertDefaultPage(html) {
   assert.match(html, /name="viewport"/);
   assert.match(html, /name="description"/);
   assert.match(html, /property="og:image" content="images\/salmon-full\.jpg"/);
-  assert.match(html, /noindex, nofollow/);
-  assert.doesNotMatch(html, /rel="canonical"/i);
+  assert.doesNotMatch(html, /noindex, nofollow/); // production is indexable (Dec 16 2026)
+  assert.match(html, /rel="canonical" href="https:\/\/paradiseabq\.com\/"/i);
   assert.doesNotMatch(html, /paradisecateringabq\.com/i);
-  assert.doesNotMatch(html, /mailto:/i);
+  assert.match(html, /mailto:sales@paradiseabq\.com/i); // sales email on the site (Dec 16 2026)
   assert.match(html, /<script src="hero\.js" defer><\/script>/);
   assert.doesNotMatch(html, /Price coming soon/);
   assert.doesNotMatch(html, /smaller portion/i);
@@ -222,8 +222,8 @@ function assertDefaultPage(html) {
     assert.ok(card(html, "order-addons").includes(">Add " + label + " to cart<"), label);
   }
   assert.equal((html.match(/<div class="checkout">/g) || []).length, 18);
-  assert.doesNotMatch(html, /mailto:/);
-  assert.doesNotMatch(html, /class="contact-email"/);
+  assert.equal((html.match(/href="mailto:sales@paradiseabq\.com"/g) || []).length, 2); // order section and footer (Dec 16 2026)
+  assert.equal((html.match(/class="contact-email"/g) || []).length, 2);
   const order = section(html, "order");
   assert.match(order, /Call to order: <a href="tel:\+15058959558">\(505\) 895-9558<\/a>/);
   assert.match(order, /href="tel:\+15058959558"/);
@@ -243,9 +243,11 @@ test("built page, indexing flag, and cart checkout", async () => {
     const robots = await readFile(join(root, "public", "robots.txt"), "utf8");
     const vercel = await readFile(join(root, "vercel.json"), "utf8");
     assertDefaultPage(html);
-    assert.match(robots, /Disallow:\s*\//);
-    assert.match(vercel, /X-Robots-Tag/);
-    assert.match(vercel, /noindex, nofollow/);
+    assert.match(robots, /Allow:\s*\//); // production is indexable (Dec 16 2026)
+    assert.match(robots, /Sitemap: https:\/\/paradiseabq\.com\/sitemap\.xml/);
+    assert.doesNotMatch(robots, /Disallow/);
+    assert.doesNotMatch(vercel, /X-Robots-Tag/);
+    assert.doesNotMatch(vercel, /noindex, nofollow/);
     assert.match(vercel, /"buildCommand": "node build\.mjs"/);
     assert.match(vercel, /"outputDirectory": "public"/);
 
@@ -288,7 +290,7 @@ test("built page, indexing flag, and cart checkout", async () => {
     assert.match(cart, /tel:\+15058959558/);
     assert.doesNotMatch(cart, /chixn|golden ember/i);
 
-    const emailed = original.replace(`export const CONTACT_EMAIL = "";`, `export const CONTACT_EMAIL = "orders@example.com";`);
+    const emailed = original.replace(`export const CONTACT_EMAIL = "sales@paradiseabq.com";`, `export const CONTACT_EMAIL = "orders@example.com";`); // contact email is now sales@ (Dec 16 2026)
     assert.notEqual(emailed, original);
     await writeFile(configPath, emailed);
     await runBuild();
