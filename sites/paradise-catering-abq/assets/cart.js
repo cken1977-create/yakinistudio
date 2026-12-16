@@ -12,7 +12,8 @@
   var modalCard = document.getElementById("cart-modal-card");
   if (!fab || !drawer || !body) return;
 
-  var PHONE_SMS = "sms:+15057509202?&body=" + encodeURIComponent("Hi, I'd like to preorder from Paradise Catering ABQ");
+  var PHONE_TEL = "tel:+15058959558";
+  var PHONE_DISPLAY = "(505) 895-9558";
   var STORE_KEY = "paradise-cart-v1";
 
   var ITEMS = {
@@ -210,7 +211,7 @@
   }
 
   function fallbackHtml(lead) {
-    return '<p class="cart-fallback">' + esc(lead) + ' Text <a href="' + esc(PHONE_SMS) + '">(505) 750-9202</a> and we\'ll take your order.</p>';
+    return '<p class="cart-fallback">' + esc(lead) + ' Call to order: <a href="' + esc(PHONE_TEL) + '">' + PHONE_DISPLAY + '</a> and we\'ll take your order.</p>';
   }
 
   function linesHtml() {
@@ -270,7 +271,7 @@
         if (state.configError || (state.config && !state.config.available)) {
           html += fallbackHtml("Checkout isn't available right now.");
         } else {
-          html += '<p class="cart-fallback">Prefer to text? <a href="' + esc(PHONE_SMS) + '">Text (505) 750-9202</a></p>';
+          html += '<p class="cart-fallback">Call to order: <a href="' + esc(PHONE_TEL) + '">' + PHONE_DISPLAY + '</a></p>';
         }
       }
       html += '</div>';
@@ -420,7 +421,7 @@
       (d.pickup ? '<p>' + esc(d.pickup) + '</p>' : "") +
       (items ? '<ul>' + items + '</ul>' : "") +
       (d.total ? '<p>Paid: <b>$' + esc(d.total) + '</b></p>' : "") +
-      '<p>We\'ll text you to confirm your pickup time and place. Questions? Call or text <a href="tel:+15057509202">(505) 750-9202</a>.</p>' +
+      '<p>We\'ll text you to confirm your pickup time and place. Questions? Call to order: <a href="tel:+15058959558">(505) 895-9558</a>.</p>' +
       '<button type="button" class="btn" id="confirm-done" style="border:0;cursor:pointer">Done</button></div>';
     var done = body.querySelector("#confirm-done");
     if (done) done.addEventListener("click", function () { state.confirmation = null; state.view = "cart"; closeCart(); });

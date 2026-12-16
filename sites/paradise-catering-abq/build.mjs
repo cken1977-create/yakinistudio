@@ -63,7 +63,7 @@ function platePrice(value) {
 }
 
 const DESCRIPTION =
-  "Paradise Catering ABQ. Smoked and fire-grilled plates and bowls for pickup in Albuquerque. Call or text (505) 750-9202.";
+  "Paradise Catering ABQ. Smoked and fire-grilled plates and bowls for pickup in Albuquerque. Call to order: (505) 895-9558.";
 
 const ORDER_NOTICE =
   "Pickup only, no delivery · Pickup Friday, Saturday or Sunday · Order by Thursday 5:00 PM MST";
@@ -176,7 +176,8 @@ const ADD_LABELS = {
 
 function itemCheckout(cfg, id, smsBody) {
   const label = ADD_LABELS[id];
-  const sms = escapeHtml(smsHref(cfg.PHONE_E164, smsBody));
+  // Without JavaScript the button calls the phone ordering line (no texting, Dec 15 2026).
+  const sms = escapeHtml("tel:" + cfg.PHONE_E164);
   const name = escapeHtml(label);
   return `<div class="checkout">
                 <a class="btn btn-buy" href="${sms}" data-add="${id}" aria-label="Add ${name} to cart">Add ${name} to cart</a>
@@ -191,11 +192,9 @@ function contactEmail(cfg) {
 
 function phonePair(cfg, smsBody) {
   const tel = escapeHtml(`tel:${cfg.PHONE_E164}`);
-  const sms = escapeHtml(smsHref(cfg.PHONE_E164, smsBody));
   const label = escapeHtml(cfg.PHONE_DISPLAY);
   return `<div class="pair">
         <a class="btn btn-line" href="${tel}" aria-label="Call ${label}">Call</a>
-        <a class="btn btn-line" href="${sms}" aria-label="Text ${label}">Text</a>
       </div>`;
 }
 
@@ -1293,7 +1292,7 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
               <h1 id="page-title"><span class="line line-a"><span class="w" style="--i:0">Smoked</span> <span class="w" style="--i:1">&amp;</span> <span class="w accent" style="--i:2" data-t="fire-grilled.">fire-grilled.</span></span> <span class="line line-b"><span class="w" style="--i:3">Plated</span> <span class="w" style="--i:4">for</span> <span class="w" style="--i:5">the</span> <span class="w" style="--i:6">people</span> <span class="w" style="--i:7">you</span> <span class="w" style="--i:8">love.</span></span></h1>
               <p class="sub">Plates, bowls, and catering for pickup in Albuquerque.</p>
               <a class="btn" href="#order">Order Now</a>
-              <p class="hero-textline">Or text <a href="${generalSms}">${phone}</a></p>
+              <p class="hero-textline">Call to order: <a href="${tel}">${phone}</a></p>
             </div>
           </div>
         </div>
@@ -1487,7 +1486,7 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
                ${itemCheckout(cfg, "bayou-stuffed-chicken", "Hi, I'd like to preorder the Bayou Stuffed Chicken plate from Paradise Catering ABQ")}
                <p class="order-item">Jerk Honey Butter Glazed Salmon <span>${price}</span></p>
                ${itemCheckout(cfg, "jerk-honey-butter-salmon", "Hi, I'd like to preorder the Jerk Honey Butter Glazed Salmon plate from Paradise Catering ABQ")}
-              <p class="help">Add items to your cart and check out on this page. Text us your order and we&#39;ll confirm</p>
+              <p class="help">Add items to your cart and check out on this page.</p>
             </div>
             <div class="order-card" id="order-bowls">
               <h3>Bowls</h3>
@@ -1495,7 +1494,7 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
                ${itemCheckout(cfg, "green-chile-lemon-pepper-bowl", "Hi, I'd like to preorder the Green Chile Lemon Pepper Bowl from Paradise Catering ABQ")}
                <p class="order-item">Jerk Chicken Bowl <span>${bowlPrice}</span></p>
                ${itemCheckout(cfg, "jerk-chicken-bowl", "Hi, I'd like to preorder the Jerk Chicken Bowl from Paradise Catering ABQ")}
-              <p class="help">Add items to your cart and check out on this page. Text us your order and we&#39;ll confirm</p>
+              <p class="help">Add items to your cart and check out on this page.</p>
             </div>
             <div class="order-card" id="order-addons">
               <h3>Extras</h3>
@@ -1509,10 +1508,10 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
                ${itemCheckout(cfg, "sweet-tea", "Hi, I'd like to add a sweet tea from Paradise Catering ABQ")}
                <p class="order-item">Dessert cup <span>${addonPrice}</span></p>
                ${itemCheckout(cfg, "dessert-cup", "Hi, I'd like to add a dessert cup from Paradise Catering ABQ")}
-              <p class="help">Add items to your cart and check out on this page. Text us your order and we&#39;ll confirm</p>
+              <p class="help">Add items to your cart and check out on this page.</p>
             </div>
           </div>
-          <p class="always">Or call or text ${phone}</p>
+          <p class="always">Call to order: <a href="${tel}">${phone}</a></p>
           ${phonePair(cfg, cfg.SMS_GENERAL)}
           ${contactEmail(cfg) ? `<p class="always contact-line">Email ${contactEmail(cfg)}</p>` : ""}
         </div>
@@ -1591,7 +1590,7 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
             <li>Family gatherings</li>
             <li>Showers and brunches</li>
           </ul>
-          <p class="cta-line">Call or text ${phone} to book</p>
+          <p class="cta-line">Call to order: <a href="${tel}">${phone}</a></p>
           ${phonePair(cfg, cfg.SMS_BOOKING)}
         </div>
       </section>

@@ -232,7 +232,7 @@ export function assertOrderingOpen(now = new Date()) {
   const w = orderingWindow(now);
   if (!w.open) {
     throw new OrderError(
-      "Online ordering for this weekend closed Thursday at 5:00 PM MST. Text (505) 750-9202 and we'll help.",
+      "Online ordering for this weekend closed Thursday at 5:00 PM MST. Call (505) 895-9558 and we'll help.",
       409,
       "ordering_closed",
     );

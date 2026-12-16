@@ -198,19 +198,19 @@ function assertDefaultPage(html) {
   assert.match(html, /href="https:\/\/www\.facebook\.com\/profile\.php\?id=61597364224626"/);
   assert.match(html, /Albuquerque, NM/);
   assert.match(html, /© Paradise Catering ABQ/);
-  assert.match(html, /\(505\) 750-9202/);
-  assert.match(html, /href="tel:\+15057509202"/);
-  assert.match(html, /Call or text \(505\) 750-9202 to book/);
+  assert.match(html, /\(505\) 895-9558/);
+  assert.match(html, /href="tel:\+15058959558"/);
+  assert.match(html, /Call to order: <a href="tel:\+15058959558">\(505\) 895-9558<\/a>/);
 
   for (const id of ["order-plates", "order-bowls", "order-addons"]) {
     const block = card(html, id);
-    assert.match(block, /href="sms:\+15057509202\?&amp;body=/);
-    assert.match(block, /Text us your order and we&#39;ll confirm/);
+    assert.doesNotMatch(block, /href="sms:/);
+    assert.match(block, /Add items to your cart and check out on this page\./);
     assert.doesNotMatch(block, /Pay securely with PayPal/);
     assert.doesNotMatch(block, /target="_blank"/);
   }
   // Each menu item has its own button. Per-item payment links were dropped Dec 15 2026 for an
-  // on-site cart: every item button now adds that item to the cart (text link without JavaScript).
+  // on-site cart: every item button now adds that item to the cart (call link to the phone ordering line without JavaScript).
   assert.match(card(html, "order-plates"), />Add Bayou Stuffed Chicken to cart</);
   assert.match(card(html, "order-plates"), />Add Jerk Honey Butter Glazed Salmon to cart</);
   assert.match(card(html, "order-bowls"), />Add Green Chile Lemon Pepper Bowl to cart</);
@@ -222,9 +222,9 @@ function assertDefaultPage(html) {
   assert.doesNotMatch(html, /mailto:/);
   assert.doesNotMatch(html, /class="contact-email"/);
   const order = section(html, "order");
-  assert.match(order, /Or call or text \(505\) 750-9202/);
-  assert.match(order, /href="tel:\+15057509202"/);
-  assert.match(order, /href="sms:\+15057509202\?&amp;body=/);
+  assert.match(order, /Call to order: <a href="tel:\+15058959558">\(505\) 895-9558<\/a>/);
+  assert.match(order, /href="tel:\+15058959558"/);
+  assert.doesNotMatch(order, /href="sms:/);
   assert.match(html, /<a class="btn" href="#order">Order Now<\/a>/);
 }
 
@@ -274,7 +274,8 @@ test("built page, indexing flag, and cart checkout", async () => {
     assert.match(cart, /\/api\/checkout\/create-order/);
     assert.match(cart, /\/api\/checkout\/capture-order/);
     assert.match(cart, /enable-funding=card/);
-    assert.match(cart, /sms:\+15057509202/);
+    assert.doesNotMatch(cart, /sms:/);
+    assert.match(cart, /tel:\+15058959558/);
     assert.doesNotMatch(cart, /chixn|golden ember/i);
 
     const emailed = original.replace(`export const CONTACT_EMAIL = "";`, `export const CONTACT_EMAIL = "orders@example.com";`);
@@ -292,9 +293,9 @@ test("built page, indexing flag, and cart checkout", async () => {
   assert.equal(restored, original);
   const html = await readFile(indexPath, "utf8");
   assert.doesNotMatch(html, /example\.com/);
-  assert.match(card(html, "order-plates"), /href="sms:\+15057509202\?&amp;body=/);
-  assert.match(card(html, "order-bowls"), /href="sms:\+15057509202\?&amp;body=/);
-  assert.match(card(html, "order-addons"), /href="sms:\+15057509202\?&amp;body=/);
+  assert.match(card(html, "order-plates"), /href="tel:\+15058959558"/);
+  assert.match(card(html, "order-bowls"), /href="tel:\+15058959558"/);
+  assert.match(card(html, "order-addons"), /href="tel:\+15058959558"/);
 });
 
 test("hero media files are web sized and the script honors reduced motion and Save-Data", async () => {
@@ -334,4 +335,31 @@ test("sweet tea shows $2 everywhere and the other add-ons stay $4", async () => 
   assert.equal(marquee.match(/Sweet tea<\/b> <i>\$2<\/i>/g)?.length, 2);
   const cart = await readFile(join(root, "public", "cart.js"), "utf8");
   assert.match(cart, /"sweet-tea": \{ name: "Sweet tea", kind: "tea", price: 2 \}/);
+});
+
+test("(505) 895-9558 is the only phone number on the site, and there is no texting", async () => {
+  await runBuild();
+  const files = ["index.html", "cart.js", "robots.txt"];
+  const digits = (t) => t.replace(/\D/g, "");
+  for (const f of files) {
+    const text = await readFile(join(root, "public", f), "utf8");
+    assert.doesNotMatch(text, /sms:/i, f + " has a texting link");
+    assert.doesNotMatch(text, /750\D{0,3}9202|281\D{0,3}731\D{0,3}7591|832\D{0,3}230\D{0,3}2778/, f + " has an old phone number");
+    // Every US phone number written on the page must be the phone ordering line.
+    const found = text.match(/(?:\+?1[\s.\-]?)?\(?\b\d{3}\)?[\s.\-]?\d{3}[\s.\-]?\d{4}\b/g) || [];
+    for (const m of found) {
+      const d = digits(m).replace(/^1(?=\d{10}$)/, "");
+      if (d.length !== 10) continue;
+      // Skip dates and ids that are not phone numbers: require a phone-like separator or tel: context.
+      if (!/[\s.\-()]/.test(m) && !text.includes("tel:+1" + d)) continue;
+      assert.equal(d, "5058959558", f + " shows another phone number: " + m);
+    }
+    for (const m of text.match(/tel:\+?\d+/g) || []) {
+      assert.equal(digits(m), "15058959558", f + " has another tel link: " + m);
+    }
+  }
+  const html = await readFile(indexPath, "utf8");
+  assert.match(html, /Call to order: <a href="tel:\+15058959558">\(505\) 895-9558<\/a>/);
+  assert.doesNotMatch(html, /aria-label="Text /);
+  assert.doesNotMatch(html, />Text</);
 });
