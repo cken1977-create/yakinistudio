@@ -786,8 +786,8 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
       #bowls .card-top { border-bottom: 0; padding-bottom: 0; margin-bottom: 8px; }
       #bowls .price { font-size: clamp(1.8rem, 6vw, 2.6rem); }
       .kitchen-grid { display: grid; gap: 14px; margin-top: 26px; grid-template-columns: 1fr 1fr; }
-      .kitchen-grid figure { margin: 0; overflow: hidden; box-shadow: 0 24px 50px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(227, 169, 72, 0.35); }
-      .kitchen-grid img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
+      .kitchen-grid figure { position: relative; margin: 0; overflow: hidden; box-shadow: 0 24px 50px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(227, 169, 72, 0.35); }
+      .kitchen-grid img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
       .kitchen-grid figure:hover img { transform: scale(1.06); }
       .k-a { grid-column: 1 / -1; aspect-ratio: 4 / 4.4; }
       .k-b, .k-c { aspect-ratio: 1 / 1; }
