@@ -47,6 +47,7 @@ export function BooksShell({ title, trail, role, msg, error, children }: {
         <Link href="/admin/books/trial-balance">Trial balance</Link>
         <Link href="/admin/books/reports">Reports</Link>
         <Link href="/admin/books/guide">Guide</Link>
+        <Link href="/admin/books/practice">Practice</Link>
       </nav>
       {role ? <OfficerBanner /> : null}
       {msg ? <p role="status" style={{ ...box, background: '#EEF8F0', borderColor: '#B7DFC0' }}>{msg}</p> : null}

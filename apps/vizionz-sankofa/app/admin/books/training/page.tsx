@@ -16,6 +16,10 @@ export default async function TrainingPage() {
   if (!role) return <BooksShell {...shell}><NoFinanceAccess /></BooksShell>
   return (
     <BooksShell {...shell}>
+      <p style={{ fontSize: 15, background: '#FFF8E1', border: '1px solid #F1D27A', borderRadius: 12, padding: 16 }}>
+        New to Books? Start with the <Link href="/admin/books/practice">practice lessons</Link>: the same screens with made-up sample data,
+        and a guide that shows what to click. Nothing you do there changes the real books.
+      </p>
       <p style={{ fontSize: 15 }}>
         Work through each step on the real screens, then tick it. These are the live books: approve only real entries you have checked.
         The <Link href="/admin/books/guide">guide</Link> explains the why behind each step.
