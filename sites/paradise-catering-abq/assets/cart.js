@@ -33,7 +33,7 @@
     ["sweet-tea", "Sweet tea"]
   ];
   var SIDES = [["vegetable-medley", "Vegetable medley"], ["creole-street-corn", "Creole street corn"]];
-  var DESSERTS = [["peach-cobbler-pudding", "Peach cobbler pudding"], ["lemon-pound-cake-pudding", "Lemon pound cake pudding with blueberries"]];
+  var DESSERTS = [["peach-cobbler-pudding", "Peach Cobbler Cheesecake Pudding"], ["lemon-pound-cake-pudding", "Lemon Blueberry Cheesecake Pudding"]];
   var BASES = [["garlic-mashed-potatoes", "Garlic mashed potatoes"], ["turmeric-basil-rice", "Turmeric basil rice"]];
   var DAYS = [["friday", "Friday"], ["saturday", "Saturday"], ["sunday", "Sunday"]];
   var RULES = {

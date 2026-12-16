@@ -41,7 +41,7 @@ test("server totals a mixed cart from its own price table", () => {
   // 2 x 25 + 15 + 3 x 4 + 4 = 81
   assert.equal(priced.totalCents, 8100);
   assert.equal(money(priced.totalCents), "81.00");
-  assert.equal(priced.lines[0].choiceText, "Drink: Mango lemonade, Side: Vegetable medley, Mini dessert cup: Peach cobbler pudding");
+  assert.equal(priced.lines[0].choiceText, "Drink: Mango lemonade, Side: Vegetable medley, Mini dessert cup: Peach Cobbler Cheesecake Pudding");
   assert.equal(priced.lines[1].choiceText, "Base: Turmeric basil rice");
 });
 

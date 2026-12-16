@@ -113,6 +113,43 @@ function choiceSide() {
       </div>`;
 }
 
+const ADDON_SIZES = "(min-width: 1100px) 280px, (min-width: 640px) 44vw, calc(100vw - 32px)";
+const THUMB_SIZES = "(min-width: 900px) 120px, 88px";
+
+const ADDON_PHOTOS = {
+  "drink-blueberry-lemonade": "Clear cup of blueberry lemonade with ice, fresh blueberries and a lemon wheel on a dark wood table",
+  "drink-strawberry-lemonade": "Clear cup of strawberry lemonade with ice, fresh strawberries and a lemon wheel on a dark wood table",
+  "drink-mango-lemonade": "Clear cup of mango lemonade with ice, fresh mango chunks and a lemon wheel on a dark wood table",
+  "drink-sweet-tea": "Clear cup of sweet tea with ice, a lemon wheel and mint on a dark wood table",
+  "dessert-peach-cobbler-cheesecake-pudding": "Clear cup of creamy layered cheesecake pudding topped with peach cobbler, crumble and whipped cream on a dark wood table",
+  "dessert-lemon-blueberry-cheesecake-pudding": "Clear cup of creamy layered cheesecake pudding topped with lemon pound cake pieces, blueberries and whipped cream on a dark wood table",
+};
+
+function addonPicture(name, sizes) {
+  const alt = escapeHtml(ADDON_PHOTOS[name]);
+  return `<picture>
+                <source type="image/webp" srcset="images/${name}-640.webp 640w, images/${name}.webp 1080w" sizes="${sizes}">
+                <img src="images/${name}.jpg" srcset="images/${name}-640.jpg 640w, images/${name}.jpg 1080w" sizes="${sizes}" width="1080" height="864" alt="${alt}" loading="lazy" decoding="async">
+              </picture>`;
+}
+
+function addonCard(name, title, priceHtml, button) {
+  return `<article class="card addon-card">
+              ${addonPicture(name, ADDON_SIZES)}
+              <div class="card-body">
+                <div class="card-top">
+                  <h3>${title}</h3>
+                  <p class="price">${priceHtml}</p>
+                </div>
+                ${button}
+              </div>
+            </article>`;
+}
+
+function includeThumb(name, label) {
+  return `<li>${addonPicture(name, THUMB_SIZES)}<span>${label}</span></li>`;
+}
+
 const BOWL_SIZES = "(min-width: 900px) 560px, (min-width: 640px) 46vw, calc(100vw - 32px)";
 
 function choiceBase() {
@@ -794,6 +831,29 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
       .includes .choice { margin-top: 0; }
       .choice p { margin: 0; }
       .mini-dessert { margin: 0; padding-top: 14px; border-top: 1px solid var(--line); }
+      .addon-group { margin: 22px 0 0; padding-top: 14px; border-top: 1px solid var(--gold); font-size: 1.1rem; color: var(--cream); }
+      .addon-cards { grid-template-columns: 1fr; gap: clamp(40px, 7vw, 64px); margin-top: 22px; }
+      .addon-dessert { grid-template-columns: 1fr; margin-top: clamp(44px, 7vw, 72px); }
+      .addon-card h3 { font-size: clamp(1.6rem, 4.6vw, 2.1rem); }
+      .addon-card .price { font-size: clamp(1.7rem, 4.6vw, 2.2rem); }
+      .addon-card .card-top { gap: 12px; }
+      .addon-pair { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(10px, 2vw, 18px); }
+      .addon-pair figure { margin: 0; min-width: 0; }
+      .addon-pair figcaption { margin-top: 10px; font-family: var(--display); font-size: clamp(1.15rem, 3.4vw, 1.5rem); line-height: 1.1; color: var(--cream); }
+      .include-thumbs { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+      .include-thumbs-dessert { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 260px; gap: 10px; }
+      .include-thumbs li { min-width: 0; }
+      .include-thumbs picture { display: block; overflow: hidden; box-shadow: 0 12px 26px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(227, 169, 72, 0.4); }
+      .include-thumbs img { display: block; width: 100%; height: auto; aspect-ratio: 5 / 4; object-fit: cover; background: #141414; }
+      .include-thumbs span { display: block; margin-top: 6px; font-size: 0.82rem; line-height: 1.2; color: #ecdcc7; }
+      .mini-dessert p { margin: 0; }
+      @media (min-width: 640px) {
+        .addon-cards { grid-template-columns: 1fr 1fr; column-gap: clamp(24px, 4vw, 44px); }
+      }
+      @media (min-width: 1100px) {
+        .addon-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: clamp(22px, 2.6vw, 36px); }
+        .addon-dessert { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      }
       .upsell { margin: 16px 0 0; }
       .upsell a {
         display: inline-flex;
@@ -1285,9 +1345,21 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
                 <li>Mango pineapple slaw</li>
                 <li>A drink</li>
               </ul>
+              <ul class="include-thumbs" aria-label="Drink choices">
+                ${includeThumb("drink-blueberry-lemonade", "Blueberry lemonade")}
+                ${includeThumb("drink-strawberry-lemonade", "Strawberry lemonade")}
+                ${includeThumb("drink-mango-lemonade", "Mango lemonade")}
+                ${includeThumb("drink-sweet-tea", "Sweet tea")}
+              </ul>
             </div>
             ${choiceSide()}
-            <p class="mini-dessert">Mini dessert cup: Peach Cobbler Pudding or Lemon Pound Cake Pudding with Blueberries</p>
+            <div class="mini-dessert">
+              <p>Mini dessert cup: Peach Cobbler Cheesecake Pudding or Lemon Blueberry Cheesecake Pudding</p>
+              <ul class="include-thumbs include-thumbs-dessert" aria-label="Mini dessert cup choices">
+                ${includeThumb("dessert-peach-cobbler-cheesecake-pudding", "Peach Cobbler Cheesecake Pudding")}
+                ${includeThumb("dessert-lemon-blueberry-cheesecake-pudding", "Lemon Blueberry Cheesecake Pudding")}
+              </ul>
+            </div>
           </div>
         </div>
       </section>
@@ -1349,21 +1421,35 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
           <h2>Add-ons</h2>
           <div class="bar" aria-hidden="true"></div>
           <p class="lede">${addonPrice} each.</p>
-          <ul class="addon-list">
-            <li>Fresh-squeezed specialty lemonade — Blueberry, Strawberry, Mango
-              <ul class="addon-sub">
-                <li><p class="addon-flavor">Blueberry lemonade</p>${itemCheckout(cfg, "blueberry-lemonade", "Hi, I'd like to add a blueberry lemonade from Paradise Catering ABQ")}</li>
-                <li><p class="addon-flavor">Strawberry lemonade</p>${itemCheckout(cfg, "strawberry-lemonade", "Hi, I'd like to add a strawberry lemonade from Paradise Catering ABQ")}</li>
-                <li><p class="addon-flavor">Mango lemonade</p>${itemCheckout(cfg, "mango-lemonade", "Hi, I'd like to add a mango lemonade from Paradise Catering ABQ")}</li>
-              </ul>
-            </li>
-            <li>Sweet tea
-              ${itemCheckout(cfg, "sweet-tea", "Hi, I'd like to add a sweet tea from Paradise Catering ABQ")}
-            </li>
-            <li>Extra dessert cup — Peach cobbler pudding or Lemon pound cake pudding with blueberries
-              ${itemCheckout(cfg, "dessert-cup", "Hi, I'd like to add a dessert cup from Paradise Catering ABQ")}
-            </li>
-          </ul>
+          <p class="addon-group">Fresh-squeezed specialty lemonade — Blueberry, Strawberry, Mango</p>
+          <div class="cards addon-cards">
+            ${addonCard("drink-blueberry-lemonade", "Blueberry lemonade", addonPrice, itemCheckout(cfg, "blueberry-lemonade", "Hi, I'd like to add a blueberry lemonade from Paradise Catering ABQ"))}
+            ${addonCard("drink-strawberry-lemonade", "Strawberry lemonade", addonPrice, itemCheckout(cfg, "strawberry-lemonade", "Hi, I'd like to add a strawberry lemonade from Paradise Catering ABQ"))}
+            ${addonCard("drink-mango-lemonade", "Mango lemonade", addonPrice, itemCheckout(cfg, "mango-lemonade", "Hi, I'd like to add a mango lemonade from Paradise Catering ABQ"))}
+            ${addonCard("drink-sweet-tea", "Sweet tea", addonPrice, itemCheckout(cfg, "sweet-tea", "Hi, I'd like to add a sweet tea from Paradise Catering ABQ"))}
+          </div>
+          <div class="cards addon-dessert">
+            <article class="card addon-card addon-card-dessert">
+              <div class="addon-pair">
+                <figure>
+                  ${addonPicture("dessert-peach-cobbler-cheesecake-pudding", ADDON_SIZES)}
+                  <figcaption>Peach Cobbler Cheesecake Pudding</figcaption>
+                </figure>
+                <figure>
+                  ${addonPicture("dessert-lemon-blueberry-cheesecake-pudding", ADDON_SIZES)}
+                  <figcaption>Lemon Blueberry Cheesecake Pudding</figcaption>
+                </figure>
+              </div>
+              <div class="card-body">
+                <div class="card-top">
+                  <h3>Extra dessert cup</h3>
+                  <p class="price">${addonPrice}</p>
+                </div>
+                <p class="desc">Peach Cobbler Cheesecake Pudding or Lemon Blueberry Cheesecake Pudding. Pick your flavor in the cart.</p>
+                ${itemCheckout(cfg, "dessert-cup", "Hi, I'd like to add a dessert cup from Paradise Catering ABQ")}
+              </div>
+            </article>
+          </div>
         </div>
       </section>
 
@@ -1576,6 +1662,30 @@ const COPIES = [
   ["assets/images/bowl-jerk-chicken.webp", "public/images/bowl-jerk-chicken.webp"],
   ["assets/images/bowl-jerk-chicken-640.jpg", "public/images/bowl-jerk-chicken-640.jpg"],
   ["assets/images/bowl-jerk-chicken-640.webp", "public/images/bowl-jerk-chicken-640.webp"],
+  ["assets/images/drink-blueberry-lemonade.jpg", "public/images/drink-blueberry-lemonade.jpg"],
+  ["assets/images/drink-blueberry-lemonade.webp", "public/images/drink-blueberry-lemonade.webp"],
+  ["assets/images/drink-blueberry-lemonade-640.jpg", "public/images/drink-blueberry-lemonade-640.jpg"],
+  ["assets/images/drink-blueberry-lemonade-640.webp", "public/images/drink-blueberry-lemonade-640.webp"],
+  ["assets/images/drink-strawberry-lemonade.jpg", "public/images/drink-strawberry-lemonade.jpg"],
+  ["assets/images/drink-strawberry-lemonade.webp", "public/images/drink-strawberry-lemonade.webp"],
+  ["assets/images/drink-strawberry-lemonade-640.jpg", "public/images/drink-strawberry-lemonade-640.jpg"],
+  ["assets/images/drink-strawberry-lemonade-640.webp", "public/images/drink-strawberry-lemonade-640.webp"],
+  ["assets/images/drink-mango-lemonade.jpg", "public/images/drink-mango-lemonade.jpg"],
+  ["assets/images/drink-mango-lemonade.webp", "public/images/drink-mango-lemonade.webp"],
+  ["assets/images/drink-mango-lemonade-640.jpg", "public/images/drink-mango-lemonade-640.jpg"],
+  ["assets/images/drink-mango-lemonade-640.webp", "public/images/drink-mango-lemonade-640.webp"],
+  ["assets/images/drink-sweet-tea.jpg", "public/images/drink-sweet-tea.jpg"],
+  ["assets/images/drink-sweet-tea.webp", "public/images/drink-sweet-tea.webp"],
+  ["assets/images/drink-sweet-tea-640.jpg", "public/images/drink-sweet-tea-640.jpg"],
+  ["assets/images/drink-sweet-tea-640.webp", "public/images/drink-sweet-tea-640.webp"],
+  ["assets/images/dessert-peach-cobbler-cheesecake-pudding.jpg", "public/images/dessert-peach-cobbler-cheesecake-pudding.jpg"],
+  ["assets/images/dessert-peach-cobbler-cheesecake-pudding.webp", "public/images/dessert-peach-cobbler-cheesecake-pudding.webp"],
+  ["assets/images/dessert-peach-cobbler-cheesecake-pudding-640.jpg", "public/images/dessert-peach-cobbler-cheesecake-pudding-640.jpg"],
+  ["assets/images/dessert-peach-cobbler-cheesecake-pudding-640.webp", "public/images/dessert-peach-cobbler-cheesecake-pudding-640.webp"],
+  ["assets/images/dessert-lemon-blueberry-cheesecake-pudding.jpg", "public/images/dessert-lemon-blueberry-cheesecake-pudding.jpg"],
+  ["assets/images/dessert-lemon-blueberry-cheesecake-pudding.webp", "public/images/dessert-lemon-blueberry-cheesecake-pudding.webp"],
+  ["assets/images/dessert-lemon-blueberry-cheesecake-pudding-640.jpg", "public/images/dessert-lemon-blueberry-cheesecake-pudding-640.jpg"],
+  ["assets/images/dessert-lemon-blueberry-cheesecake-pudding-640.webp", "public/images/dessert-lemon-blueberry-cheesecake-pudding-640.webp"],
   ["assets/images/favicon.png", "public/favicon.png"],
   ["assets/images/apple-touch-icon.png", "public/apple-touch-icon.png"],
   ["assets/fonts/cormorant-garamond-latin.woff2", "public/fonts/cormorant-garamond-latin.woff2"],

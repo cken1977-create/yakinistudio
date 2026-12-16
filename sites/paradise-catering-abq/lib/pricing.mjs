@@ -23,8 +23,8 @@ export const PLATE_SIDES = [
 ];
 
 export const DESSERTS = [
-  { id: "peach-cobbler-pudding", label: "Peach cobbler pudding" },
-  { id: "lemon-pound-cake-pudding", label: "Lemon pound cake pudding with blueberries" },
+  { id: "peach-cobbler-pudding", label: "Peach Cobbler Cheesecake Pudding" },
+  { id: "lemon-pound-cake-pudding", label: "Lemon Blueberry Cheesecake Pudding" },
 ];
 
 export const BOWL_BASES = [

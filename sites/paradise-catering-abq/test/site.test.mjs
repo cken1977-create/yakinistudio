@@ -31,7 +31,7 @@ const BANNED = [
 const BOWL_BASE =
   "Served over your choice of: Garlic Mashed Potatoes or Turmeric Basil Rice (required)";
 const MINI =
-  "Mini dessert cup: Peach Cobbler Pudding or Lemon Pound Cake Pudding with Blueberries";
+  "Mini dessert cup: Peach Cobbler Cheesecake Pudding or Lemon Blueberry Cheesecake Pudding";
 
 function runBuild() {
   return new Promise((resolve, reject) => {
