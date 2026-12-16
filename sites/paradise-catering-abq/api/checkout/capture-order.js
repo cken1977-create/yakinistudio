@@ -1,8 +1,11 @@
 import { capturePaymentOrder, getPaymentOrder } from "../../lib/paypal.mjs";
 import { sendJson, readJson, sameOrigin } from "../../lib/http.mjs";
-import { notifyOrderPaid } from "../../lib/notify.mjs";
+import { notifyOrderPaid, parseOrderDescription } from "../../lib/notify.mjs";
+import { capacityFromEnv } from "../../lib/capacity-blob.mjs";
+import { soldOutCaptureMessage, CAPTURE_UNAVAILABLE_MESSAGE, isIsoDate } from "../../lib/capacity.mjs";
 
 const ORDER_ID = /^[A-Z0-9]{6,36}$/i;
+const NOT_CHARGED = "The payment did not go through. You have not been charged. Please try again or text us your order.";
 
 function summary(order) {
   const unit = order?.purchase_units?.[0] || {};
@@ -18,32 +21,77 @@ function summary(order) {
 }
 
 /** Capture an approved payment order and return the confirmation details. */
-export default async function handler(req, res) {
+export async function handleCaptureOrder(req, res, deps = {}) {
   if (req.method !== "POST") return sendJson(res, 405, { error: "method_not_allowed" });
   if (!sameOrigin(req)) return sendJson(res, 403, { error: "forbidden" });
+  const now = deps.now || (() => new Date());
+  const getOrder = deps.getPaymentOrder || getPaymentOrder;
+  const capture = deps.capturePaymentOrder || capturePaymentOrder;
+  const notify = deps.notifyOrderPaid || notifyOrderPaid;
+  const capacity = deps.capacity || (await capacityFromEnv());
+  let claimed = null;
   try {
     const body = await readJson(req);
     const orderId = typeof body?.orderId === "string" ? body.orderId.trim() : "";
     if (!ORDER_ID.test(orderId)) return sendJson(res, 400, { error: "invalid_order", message: "Missing order." });
-    const result = await capturePaymentOrder(orderId);
+
+    const existing = await getOrder(orderId);
+    if (!existing.ok || !existing.data) {
+      return sendJson(res, 402, { error: "capture_failed", message: NOT_CHARGED });
+    }
+    const who = parseOrderDescription(existing.data.purchase_units?.[0]?.description);
+    const date = who.pickupDate;
+    const dayLabel = who.pickupDay || "That day";
+
+    if (existing.data.status === "COMPLETED") {
+      if (isIsoDate(date)) await capacity.ensurePaid({ date, orderId, now: now() }).catch(() => {});
+      return sendJson(res, 200, summary(existing.data));
+    }
+    if (!isIsoDate(date)) {
+      return sendJson(res, 409, { error: "capacity_unavailable", message: CAPTURE_UNAVAILABLE_MESSAGE });
+    }
+
+    let claim;
+    try {
+      claim = await capacity.claimPaid({ date, orderId, now: now() });
+    } catch (err) {
+      console.error("capacity claim failed", err?.code || err?.name || "error");
+      return sendJson(res, 503, { error: "capacity_unavailable", message: CAPTURE_UNAVAILABLE_MESSAGE });
+    }
+    if (!claim.ok) {
+      if (claim.reason === "sold_out") {
+        return sendJson(res, 409, { error: "sold_out", message: soldOutCaptureMessage(dayLabel) });
+      }
+      return sendJson(res, 503, { error: "capacity_unavailable", message: CAPTURE_UNAVAILABLE_MESSAGE });
+    }
+    claimed = { date, orderId };
+
+    const result = await capture(orderId);
     if (result.ok && result.data?.status === "COMPLETED") {
-      // Emails never block or fail the capture response.
-      await notifyOrderPaid(result.data);
+      claimed = null;
+      await notify(result.data);
       return sendJson(res, 200, summary(result.data));
     }
     const issue = result.data?.details?.[0]?.issue;
     if (issue === "ORDER_ALREADY_CAPTURED") {
-      const existing = await getPaymentOrder(orderId);
-      if (existing.ok && existing.data?.status === "COMPLETED") return sendJson(res, 200, summary(existing.data));
+      const again = await getOrder(orderId);
+      if (again.ok && again.data?.status === "COMPLETED") {
+        claimed = null;
+        return sendJson(res, 200, summary(again.data));
+      }
     }
     console.error("capture failed", result.status, result.data?.name, issue);
-    return sendJson(res, 402, {
-      error: "capture_failed",
-      message: "The payment did not go through. You have not been charged. Please try again or text us your order.",
-    });
+    if (claimed) await capacity.releasePaid(claimed).catch(() => {});
+    claimed = null;
+    return sendJson(res, 402, { error: "capture_failed", message: NOT_CHARGED });
   } catch (err) {
+    if (claimed) await capacity.releasePaid({ ...claimed, now: now() }).catch(() => {});
     const status = err?.status && err.status >= 400 ? err.status : 500;
-    console.error("capture error", err?.code || err?.message);
+    console.error("capture error", err?.code || err?.name || "error");
     return sendJson(res, status, { error: err?.code || "server_error", message: "The payment could not be confirmed. Please text us your order." });
   }
+}
+
+export default function handler(req, res) {
+  return handleCaptureOrder(req, res);
 }

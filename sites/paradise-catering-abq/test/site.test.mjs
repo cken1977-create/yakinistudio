@@ -279,6 +279,10 @@ test("built page, indexing flag, and cart checkout", async () => {
     const cart = await readFile(join(root, "public", "cart.js"), "utf8");
     assert.match(cart, /\/api\/checkout\/create-order/);
     assert.match(cart, /\/api\/checkout\/capture-order/);
+    assert.match(cart, /Sold out/);
+    assert.match(cart, /capacityAvailable/);
+    assert.match(cart, /is sold out\. Please choose another pickup day or call " \+ PHONE_DISPLAY \+ "\./);
+    assert.match(cart, /PHONE_DISPLAY = "\(505\) 895-9558"/);
     assert.match(cart, /enable-funding=card/);
     assert.doesNotMatch(cart, /sms:/);
     assert.match(cart, /tel:\+15058959558/);

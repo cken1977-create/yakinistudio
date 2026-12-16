@@ -187,7 +187,7 @@
     document.body.classList.add("cart-locked");
     render();
     closeBtn.focus();
-    if (!state.config && !state.configError) loadConfig();
+    loadConfig();
   }
   function closeCart() {
     drawer.hidden = true;
@@ -205,7 +205,7 @@
         if (!drawer.hidden) render();
       })
       .catch(function () {
-        state.configError = true;
+        if (!state.config) state.configError = true;
         if (!drawer.hidden) render();
       });
   }
@@ -232,14 +232,38 @@
     }).join("") + '</ul>';
   }
 
+  function isSoldOut(dayId) {
+    var sold = state.config && state.config.soldOut;
+    return !!(sold && sold[dayId]);
+  }
+
+  function capacityPaused() {
+    return !!(state.config && state.config.capacityAvailable === false);
+  }
+
+  function dayName(dayId) {
+    for (var i = 0; i < DAYS.length; i++) if (DAYS[i][0] === dayId) return DAYS[i][1];
+    return "That day";
+  }
+
+  function soldOutText(dayId) {
+    return dayName(dayId) + " is sold out. Please choose another pickup day or call " + PHONE_DISPLAY + ".";
+  }
+
+  function everyDaySoldOut() {
+    return DAYS.every(function (d) { return isSoldOut(d[0]); });
+  }
+
   function checkoutFormHtml() {
     var c = state.customer;
     var dates = (state.config && state.config.dates) || {};
+    if (isSoldOut(state.pickupDay)) state.pickupDay = "";
     return '<h3 class="cart-section-title">Pickup day</h3>' +
       '<fieldset class="pickup-days"><legend class="cart-legend">Pickup only, choose a day (required)</legend>' +
       DAYS.map(function (d) {
         var date = dates[d[0]] ? " · " + formatDate(dates[d[0]]) : "";
-        return '<label><input type="radio" name="pickupDay" value="' + d[0] + '"' + (state.pickupDay === d[0] ? " checked" : "") + '> ' + d[1] + esc(date) + '</label>';
+        var sold = isSoldOut(d[0]);
+        return '<label class="' + (sold ? "is-sold-out" : "") + '"' + (sold ? ' aria-disabled="true"' : "") + '><input type="radio" name="pickupDay" value="' + d[0] + '"' + (sold ? " disabled" : "") + (state.pickupDay === d[0] && !sold ? " checked" : "") + '> ' + d[1] + esc(date) + (sold ? ' <span class="sold-out-tag">Sold out</span>' : "") + '</label>';
       }).join("") + '</fieldset>' +
       '<h3 class="cart-section-title">Your details</h3>' +
       '<div class="cart-field"><label for="cust-name">Name (required)</label><input id="cust-name" name="name" autocomplete="name" maxlength="80" value="' + esc(c.name) + '"></div>' +
@@ -263,6 +287,13 @@
       if (state.config && state.config.open === false) {
         html += '<p class="cart-error">Online ordering for this weekend closed Thursday at 5:00 PM MST. Ordering opens again Monday.</p>' +
           fallbackHtml("Need to order?");
+      } else if (capacityPaused()) {
+        html += '<p class="cart-error">Online ordering is unavailable right now. Please call ' + PHONE_DISPLAY + '.</p>' +
+          fallbackHtml("Need to order?");
+      } else if (everyDaySoldOut()) {
+        html += checkoutFormHtml();
+        html += '<p class="cart-error">Friday, Saturday and Sunday are sold out for this weekend. Please call ' + PHONE_DISPLAY + '.</p>' +
+          fallbackHtml("Need to order?");
       } else {
         html += checkoutFormHtml();
         html += '<div class="pay-buttons" id="pay-buttons"></div>';
@@ -279,7 +310,7 @@
     body.innerHTML = html;
     state.buttonsRendered = false;
     bindForm();
-    if (state.lines.length && state.config && state.config.available && state.config.open !== false) mountButtons();
+    if (state.lines.length && state.config && state.config.available && state.config.open !== false && !capacityPaused() && !everyDaySoldOut()) mountButtons();
   }
 
   function readForm() {
@@ -304,7 +335,9 @@
 
   function validateLocal() {
     readForm();
+    if (capacityPaused()) return "Online ordering is unavailable right now. Please call " + PHONE_DISPLAY + ".";
     if (!state.pickupDay) return "Please choose a pickup day: Friday, Saturday or Sunday.";
+    if (isSoldOut(state.pickupDay)) return soldOutText(state.pickupDay);
     if (state.customer.name.trim().length < 2) return "Please enter your name.";
     var digits = state.customer.phone.replace(/\D/g, "");
     if (digits.length < 10) return "Please enter a phone number we can reach you at.";

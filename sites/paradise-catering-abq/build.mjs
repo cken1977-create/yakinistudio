@@ -1216,6 +1216,16 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
         cursor: pointer;
       }
       .pickup-days input { width: 20px; height: 20px; accent-color: #d4541f; }
+      .pickup-days label.is-sold-out { cursor: not-allowed; opacity: 0.55; }
+      .pickup-days label.is-sold-out input { cursor: not-allowed; }
+      .sold-out-tag {
+        margin-left: auto;
+        color: var(--gold);
+        font-family: var(--mono);
+        font-size: 0.72rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
       .pay-buttons { margin-top: 14px; min-height: 50px; }
       .cart-error {
         margin: 10px 0 0;
