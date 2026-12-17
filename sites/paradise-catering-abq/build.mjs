@@ -203,7 +203,7 @@ export function renderPage(cfg) {
   const tel = escapeHtml(`tel:${cfg.PHONE_E164}`);
   const generalSms = escapeHtml(smsHref(cfg.PHONE_E164, cfg.SMS_GENERAL));
   const bookingSms = escapeHtml(smsHref(cfg.PHONE_E164, cfg.SMS_BOOKING));
-  const robots = cfg.INDEXABLE
+  const robots = isIndexable(cfg)
     ? ""
     : `    <meta name="robots" content="noindex, nofollow">\n`;
   const price = escapeHtml(platePrice(cfg.PLATE_PRICE));
@@ -218,6 +218,7 @@ export function renderPage(cfg) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Paradise Catering ABQ</title>
     <meta name="description" content="${escapeHtml(DESCRIPTION)}">
+    <link rel="canonical" href="${SITE_URL}/">
 ${robots}    <meta name="theme-color" content="#0F0F0F">
     <script>
       (function () {
@@ -2052,19 +2053,35 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
 `;
 }
 
-export function renderRobots(cfg) {
-  if (cfg.INDEXABLE) {
-    return "User-agent: *\nAllow: /\n";
+export const SITE_URL = "https://paradiseabq.com";
+
+/**
+ * Production is indexable when INDEXABLE is true. Vercel preview and
+ * development builds stay noindex so only paradiseabq.com is listed.
+ */
+export function isIndexable(cfg, env = process.env) {
+  if (!cfg.INDEXABLE) return false;
+  const vercelEnv = String(env.VERCEL_ENV || "");
+  return vercelEnv !== "preview" && vercelEnv !== "development";
+}
+
+export function renderRobots(cfg, env = process.env) {
+  if (isIndexable(cfg, env)) {
+    return `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`;
   }
   return "User-agent: *\nDisallow: /\n";
 }
 
-export function renderVercel(cfg) {
+export function renderSitemap() {
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>${SITE_URL}/</loc>\n  </url>\n</urlset>\n`;
+}
+
+export function renderVercel(cfg, env = process.env) {
   const doc = {
     buildCommand: "node build.mjs",
     outputDirectory: "public",
   };
-  if (!cfg.INDEXABLE) {
+  if (!isIndexable(cfg, env)) {
     doc.headers = [
       {
         source: "/(.*)",
@@ -2190,6 +2207,7 @@ export async function build(cfg = valuesFrom(fileConfig)) {
   }
   await writeFile(join(out, "index.html"), renderPage(cfg));
   await writeFile(join(out, "robots.txt"), renderRobots(cfg));
+  await writeFile(join(out, "sitemap.xml"), renderSitemap());
   await writeFile(join(root, "vercel.json"), `${JSON.stringify(renderVercel(cfg), null, 2)}\n`);
 }
 

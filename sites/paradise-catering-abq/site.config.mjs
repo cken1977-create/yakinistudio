@@ -77,7 +77,7 @@ export const SWEET_TEA_PRICE = "$2";
  * Leave "" and no email shows anywhere. Fill it in and it appears in the
  * order section and the footer as a mailto link.
  */
-export const CONTACT_EMAIL = "";
+export const CONTACT_EMAIL = "sales@paradiseabq.com";
 
 /** Facebook page. */
 export const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61597364224626";
@@ -90,7 +90,7 @@ export const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61597364224
  *        and commit site.config.mjs together with vercel.json (the build
  *        rewrites the header in vercel.json from this flag).
  */
-export const INDEXABLE = false;
+export const INDEXABLE = true;
 
 /**
  * Prefilled text messages. The link uses ?&body= so the draft shows up
