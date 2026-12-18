@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
+import { DepositPolicy } from '@/components/DepositPolicy'
 import { PHONE_DISPLAY, PHONE_TEL, HAS_PAY, SQUARE_PAY_URL } from '@/config/site'
 
 export const metadata: Metadata = {
@@ -27,6 +28,9 @@ export default function PayPage() {
         <p className="ms-es" style={{ marginTop: 8 }}>
           Paga en la ventanilla del camión. Aceptamos pago sin contacto, efectivo, Visa y Mastercard.
         </p>
+        <div style={{ marginTop: 28 }}>
+          <DepositPolicy compact />
+        </div>
         <div style={{ display: 'grid', gap: 12, marginTop: 28 }}>
           <a href={PHONE_TEL} className="ms-btn ms-btn-red">Call {PHONE_DISPLAY}</a>
           <Link href="/menu" className="ms-btn ms-btn-ghost">View Menu · Ver Menú</Link>

@@ -93,6 +93,13 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="ms-wrap" style={{ marginTop: 32, fontSize: 12 }}>
+        Catering deposits are non-refundable.{' '}
+        <Link href="/catering#deposit-policy" style={{ textDecoration: 'underline' }}>
+          Deposit &amp; refund policy
+        </Link>
+        <span className="ms-es"> · Los depósitos de catering no son reembolsables.</span>
+      </div>
+      <div className="ms-wrap" style={{ marginTop: 32, fontSize: 12 }}>
         © {new Date().getFullYear()} Momma Sally&rsquo;s · Site by Yakini Digital
       </div>
     </footer>

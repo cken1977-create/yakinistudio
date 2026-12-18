@@ -4,6 +4,7 @@ import { ContactCTA } from '@/components/ContactCTA'
 import { Reveal, RevealStyles } from '@/components/Reveal'
 import { EmberCanvas } from '@/components/EmberCanvas'
 import { CateringBuilder } from '@/components/CateringBuilder'
+import { DepositPolicy } from '@/components/DepositPolicy'
 
 export const metadata: Metadata = { title: "Catering — Momma Sally's BBQ, West Texas TX" }
 
@@ -97,6 +98,17 @@ export default function CateringPage() {
           </p>
         </Reveal>
         <CateringBuilder />
+      </section>
+
+      {/* Deposit & refund policy */}
+      <section
+        id="deposit-policy"
+        className="ms-wrap"
+        style={{ padding: '0 20px 64px', scrollMarginTop: 80 }}
+      >
+        <Reveal>
+          <DepositPolicy />
+        </Reveal>
       </section>
 
       {/* Gallery */}
