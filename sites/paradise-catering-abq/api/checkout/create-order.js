@@ -1,4 +1,4 @@
-import { priceCart, validateCustomer, assertOrderingOpen, assertPickupDayOpen, buildPaymentOrder, money, OrderError } from "../../lib/pricing.mjs";
+import { priceCart, validateCustomer, assertCartMatchesPickupDay, assertOrderingOpen, assertPickupDayOpen, buildPaymentOrder, money, OrderError } from "../../lib/pricing.mjs";
 import { checkoutNow, isTestSoldOutDate } from "../../lib/checkout-clock.mjs";
 import { createPaymentOrder } from "../../lib/paypal.mjs";
 import { sendJson, readJson, sameOrigin } from "../../lib/http.mjs";
@@ -27,6 +27,7 @@ export async function handleCreateOrder(req, res, deps = {}) {
     const date = window.dates?.[customer.pickupDay];
     if (!date) throw new OrderError("Please choose a pickup day: Friday, Saturday or Sunday.");
     assertPickupDayOpen(window, customer.pickupDay);
+    assertCartMatchesPickupDay(priced, customer.pickupDay);
     if (isTestSoldOutDate(window.dates, date)) throw new OrderError(soldOutMessage(customer.pickupLabel), 409, "sold_out");
 
     let hold;

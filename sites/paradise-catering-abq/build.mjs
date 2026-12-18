@@ -20,6 +20,10 @@ export function valuesFrom(mod) {
     BOWL_PRICE: mod.BOWL_PRICE,
     ADDON_PRICE: mod.ADDON_PRICE,
     SWEET_TEA_PRICE: mod.SWEET_TEA_PRICE,
+    SOUL_FOOD_OXTAIL_PRICE: mod.SOUL_FOOD_OXTAIL_PRICE,
+    SOUL_FOOD_TURKEY_PRICE: mod.SOUL_FOOD_TURKEY_PRICE,
+    SOUL_FOOD_EXTRA_SIDE_PRICE: mod.SOUL_FOOD_EXTRA_SIDE_PRICE,
+    SOUL_FOOD_DESSERT_PRICE: mod.SOUL_FOOD_DESSERT_PRICE,
     CONTACT_EMAIL: mod.CONTACT_EMAIL,
     FACEBOOK_URL: mod.FACEBOOK_URL,
     INDEXABLE: mod.INDEXABLE,
@@ -66,7 +70,7 @@ const DESCRIPTION =
   "Paradise Catering ABQ. Smoked and fire-grilled plates and bowls for pickup in Albuquerque. Call to order: (505) 895-9558.";
 
 const ORDER_NOTICE =
-  "Pickup only, no delivery · Pickup Friday, Saturday or Sunday, 3:00–5:00 PM · 900 Valencia Dr SE, Albuquerque · Friday orders close Thu 5 PM, Saturday orders close Fri 5 PM, Sunday orders close Sat 5 PM (MT)";
+  "Pickup only, no delivery · Pickup Friday, Saturday or Sunday, 3:00–5:00 PM · 900 Valencia Dr SE, Albuquerque · Friday orders close Thu 5 PM, Saturday orders close Fri 5 PM, Sunday (Soul Food Sunday) orders close Sat 6 PM (MT)";
 
 function orderNotice() {
   return `<p class="order-notice">${escapeHtml(ORDER_NOTICE)}</p>`;
@@ -154,6 +158,13 @@ function includeThumb(name, label) {
 
 const BOWL_SIZES = "(min-width: 900px) 560px, (min-width: 640px) 46vw, calc(100vw - 32px)";
 
+function soulFoodPicture(name, alt) {
+  return `<picture>
+                <source type="image/webp" srcset="images/${name}-640.webp 640w, images/${name}.webp 1080w" sizes="${BOWL_SIZES}">
+                <img src="images/${name}.jpg" srcset="images/${name}-640.jpg 640w, images/${name}.jpg 1080w" sizes="${BOWL_SIZES}" width="1080" height="608" alt="${escapeHtml(alt)}" loading="lazy" decoding="async">
+              </picture>`;
+}
+
 function choiceBase() {
   return `<div class="choice">
             <p>Served over your choice of: Garlic Mashed Potatoes or Turmeric Basil Rice (required)</p>
@@ -172,6 +183,10 @@ const ADD_LABELS = {
   "mango-lemonade": "Mango Lemonade",
   "sweet-tea": "Sweet Tea",
   "dessert-cup": "Dessert Cup",
+  "soul-food-braised-oxtails": "Braised Oxtails Plate",
+  "soul-food-smothered-turkey-wings": "Smothered Turkey Wings Plate",
+  "soul-food-extra-side": "Soul Food Sunday Extra Side",
+  "soul-food-dessert": "Soul Food Sunday Dessert",
 };
 
 function itemCheckout(cfg, id, smsBody) {
@@ -208,6 +223,10 @@ export function renderPage(cfg) {
     : `    <meta name="robots" content="noindex, nofollow">\n`;
   const price = escapeHtml(platePrice(cfg.PLATE_PRICE));
   const bowlPrice = escapeHtml(cfg.BOWL_PRICE);
+  const sfsOxtail = escapeHtml(platePrice(cfg.SOUL_FOOD_OXTAIL_PRICE));
+  const sfsTurkey = escapeHtml(platePrice(cfg.SOUL_FOOD_TURKEY_PRICE));
+  const sfsSide = escapeHtml(platePrice(cfg.SOUL_FOOD_EXTRA_SIDE_PRICE));
+  const sfsDessert = escapeHtml(platePrice(cfg.SOUL_FOOD_DESSERT_PRICE));
   const addonPrice = escapeHtml(cfg.ADDON_PRICE);
   const sweetTeaPrice = escapeHtml(cfg.SWEET_TEA_PRICE);
 
@@ -1272,6 +1291,16 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
       .cart-modal .btn { border: 0; cursor: pointer; margin-top: 6px; }
       body.cart-locked { overflow: hidden; }
 
+      /* Soul Food Sunday */
+      .sfs .sfs-tag { font-style: italic; color: var(--gold); }
+      .sfs-when { margin: 0 0 22px; color: var(--cream); font-weight: 600; }
+      .sfs .card picture img { aspect-ratio: 16 / 9; object-fit: cover; width: 100%; height: auto; }
+      .sfs-extras { display: grid; gap: 16px; margin-top: 28px; }
+      .sfs-extra { background: var(--panel, #171717); border: 1px solid var(--line); padding: 16px; }
+      .sfs-extra .desc { margin: 4px 0 10px; }
+      .sfs-note { margin-top: 22px; }
+      @media (min-width: 640px) { .sfs-extras { grid-template-columns: 1fr 1fr; } }
+
       /* sticky top nav */
       [id] { scroll-margin-top: 80px; }
       .topnav {
@@ -1478,6 +1507,7 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
         <a class="topnav-brand" href="#top"><span>Paradise Catering</span> <small>ABQ</small></a>
         <nav class="topnav-menu" id="topnav-menu" aria-label="Main">
           <a href="#plates">Plates</a>
+          <a href="#soul-food-sunday">Soul Food Sunday</a>
           <a href="#bowls">Bowls</a>
           <a href="#addons">Add-ons</a>
           <a href="#hands">Made with these hands</a>
@@ -1669,6 +1699,70 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
         </div>
       </section>
 
+
+      <section id="soul-food-sunday" class="sfs" aria-labelledby="sfs-title">
+        <div class="wrap">
+          <p class="eyebrow">Sunday pickup only</p>
+          <h2 id="sfs-title">Soul Food Sunday</h2>
+          <div class="bar" aria-hidden="true"></div>
+          <p class="lede sfs-tag">Plated for the people you love.</p>
+          <p class="sfs-when">Sunday pickup 3:00–5:00 PM · 900 Valencia Dr SE, Albuquerque · Soul Food Sunday orders close Saturday 6:00 PM MT</p>
+          <div class="cards">
+            <article class="card">
+              ${soulFoodPicture("soul-food-braised-oxtails", "Braised oxtails in brown gravy over rice, with collard greens, macaroni and cheese and candied yams, on a dark table")}
+              <div class="card-body">
+                <div class="card-top">
+                  <h3>Braised Oxtails plate</h3>
+                  <p class="price">${sfsOxtail}</p>
+                </div>
+                <p class="desc">Served over rice with corn bread, plus your choice of two sides.</p>
+                ${itemCheckout(cfg, "soul-food-braised-oxtails", "")}
+              </div>
+            </article>
+            <article class="card">
+              ${soulFoodPicture("soul-food-smothered-turkey-wings", "Smothered turkey wing in gravy over rice, with smoked collard greens, candied yams and a slice of corn bread")}
+              <div class="card-body">
+                <div class="card-top">
+                  <h3>Smothered Turkey Wings plate</h3>
+                  <p class="price">${sfsTurkey}</p>
+                </div>
+                <p class="desc">Served over rice with corn bread, plus your choice of two sides.</p>
+                ${itemCheckout(cfg, "soul-food-smothered-turkey-wings", "")}
+              </div>
+            </article>
+          </div>
+          <div class="includes sfs-includes">
+            <div>
+              <h3>Every plate comes with</h3>
+              <ul>
+                <li>Served over rice with corn bread</li>
+              </ul>
+            </div>
+            <div class="choice">
+              <p class="choice-title">Choice of two sides (required)</p>
+              <ul>
+                <li>Mac &amp; Cheese</li>
+                <li>Smoked Collards</li>
+                <li>Candied Yams</li>
+              </ul>
+            </div>
+          </div>
+          <div class="sfs-extras">
+            <div class="sfs-extra">
+              <p class="order-item">Extra side <span>${sfsSide}</span></p>
+              <p class="desc">Mac &amp; Cheese, Smoked Collards or Candied Yams.</p>
+              ${itemCheckout(cfg, "soul-food-extra-side", "")}
+            </div>
+            <div class="sfs-extra">
+              <p class="order-item">Dessert <span>${sfsDessert}</span></p>
+              <p class="desc">Peach Cobbler Pudding or Lemon Blueberry Cheesecake Pudding.</p>
+              ${itemCheckout(cfg, "soul-food-dessert", "")}
+            </div>
+          </div>
+          <p class="help sfs-note">Soul Food Sunday items are for Sunday pickup. Friday and Saturday pickups are the weekly plates and bowls. Call to order: <a href="${tel}">${phone}</a></p>
+        </div>
+      </section>
+
       <section id="bowls">
         <div class="wrap">
           <h2>Bowls</h2>
@@ -1777,6 +1871,18 @@ ${robots}    <meta name="theme-color" content="#0F0F0F">
                <p class="order-item">Jerk Honey Butter Glazed Salmon <span>${price}</span></p>
                ${itemCheckout(cfg, "jerk-honey-butter-salmon", "Hi, I'd like to preorder the Jerk Honey Butter Glazed Salmon plate from Paradise Catering ABQ")}
               <p class="help">Add items to your cart and check out on this page.</p>
+            </div>
+            <div class="order-card" id="order-soul-food-sunday">
+              <h3>Soul Food Sunday <small>(Sunday pickup)</small></h3>
+              <p class="order-item">Braised Oxtails plate <span>${sfsOxtail}</span></p>
+               ${itemCheckout(cfg, "soul-food-braised-oxtails", "")}
+               <p class="order-item">Smothered Turkey Wings plate <span>${sfsTurkey}</span></p>
+               ${itemCheckout(cfg, "soul-food-smothered-turkey-wings", "")}
+               <p class="order-item">Extra side <span>${sfsSide}</span></p>
+               ${itemCheckout(cfg, "soul-food-extra-side", "")}
+               <p class="order-item">Dessert <span>${sfsDessert}</span></p>
+               ${itemCheckout(cfg, "soul-food-dessert", "")}
+              <p class="help">Sunday pickup 3:00–5:00 PM. Soul Food Sunday orders close Saturday 6:00 PM MT.</p>
             </div>
             <div class="order-card" id="order-bowls">
               <h3>Bowls</h3>
@@ -2106,6 +2212,14 @@ const COPIES = [
   ["assets/images/bowl-green-chile-lemon-pepper-640.jpg", "public/images/bowl-green-chile-lemon-pepper-640.jpg"],
   ["assets/images/bowl-green-chile-lemon-pepper-640.webp", "public/images/bowl-green-chile-lemon-pepper-640.webp"],
   ["assets/images/bowl-jerk-chicken.jpg", "public/images/bowl-jerk-chicken.jpg"],
+  ["assets/images/soul-food-smothered-turkey-wings.jpg", "public/images/soul-food-smothered-turkey-wings.jpg"],
+  ["assets/images/soul-food-smothered-turkey-wings.webp", "public/images/soul-food-smothered-turkey-wings.webp"],
+  ["assets/images/soul-food-smothered-turkey-wings-640.jpg", "public/images/soul-food-smothered-turkey-wings-640.jpg"],
+  ["assets/images/soul-food-smothered-turkey-wings-640.webp", "public/images/soul-food-smothered-turkey-wings-640.webp"],
+  ["assets/images/soul-food-braised-oxtails.jpg", "public/images/soul-food-braised-oxtails.jpg"],
+  ["assets/images/soul-food-braised-oxtails.webp", "public/images/soul-food-braised-oxtails.webp"],
+  ["assets/images/soul-food-braised-oxtails-640.jpg", "public/images/soul-food-braised-oxtails-640.jpg"],
+  ["assets/images/soul-food-braised-oxtails-640.webp", "public/images/soul-food-braised-oxtails-640.webp"],
   ["assets/images/bowl-jerk-chicken.webp", "public/images/bowl-jerk-chicken.webp"],
   ["assets/images/bowl-jerk-chicken-640.jpg", "public/images/bowl-jerk-chicken-640.jpg"],
   ["assets/images/bowl-jerk-chicken-640.webp", "public/images/bowl-jerk-chicken-640.webp"],

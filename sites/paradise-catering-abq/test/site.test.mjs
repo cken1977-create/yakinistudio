@@ -48,7 +48,7 @@ function runBuild() {
 }
 
 function section(html, id) {
-  const match = html.match(new RegExp(`<section id="${id}">[\\s\\S]*?</section>`));
+  const match = html.match(new RegExp(`<section id="${id}"[ >][\\s\\S]*?</section>`));
   assert.ok(match, `missing section ${id}`);
   return match[0];
 }
@@ -80,7 +80,9 @@ function assertDefaultPage(html) {
   assert.doesNotMatch(html, /paypal/i);
   assertNoVendors(html);
 
-  assert.equal(html.match(/\$25/g)?.length, 8);
+  // 8 before Soul Food Sunday; the Braised Oxtails plate ($25) adds the section card and the order card.
+  assert.equal(html.match(/\$25/g)?.length, 10);
+  assert.equal(section(html, "soul-food-sunday").match(/\$25/g)?.length, 1);
   assert.equal(section(html, "plates").match(/\$25/g)?.length, 2);
   const marquee = html.match(/<div class="marquee">[\s\S]*?<\/ul>\s*<\/div>\s*<\/div>/)?.[0] ?? "";
   assert.equal(marquee.match(/\$25/g)?.length, 4);
@@ -94,7 +96,7 @@ function assertDefaultPage(html) {
   assert.match(html, /Order by<\/p>\s*<p class="v">5:00 PM MT the day before pickup<\/p>/); // per-day cutoffs, Dec 16 2026
   assert.match(html, /Friday \/ Saturday \/ Sunday/);
   assert.equal(
-    html.split("Pickup only, no delivery · Pickup Friday, Saturday or Sunday, 3:00–5:00 PM · 900 Valencia Dr SE, Albuquerque · Friday orders close Thu 5 PM, Saturday orders close Fri 5 PM, Sunday orders close Sat 5 PM (MT)").length - 1,
+    html.split("Pickup only, no delivery · Pickup Friday, Saturday or Sunday, 3:00–5:00 PM · 900 Valencia Dr SE, Albuquerque · Friday orders close Thu 5 PM, Saturday orders close Fri 5 PM, Sunday (Soul Food Sunday) orders close Sat 6 PM (MT)").length - 1,
     2,
   );
   assert.match(html, /\$15/);
@@ -221,7 +223,11 @@ function assertDefaultPage(html) {
   for (const label of ["Blueberry Lemonade", "Strawberry Lemonade", "Mango Lemonade", "Sweet Tea", "Dessert Cup"]) {
     assert.ok(card(html, "order-addons").includes(">Add " + label + " to cart<"), label);
   }
-  assert.equal((html.match(/<div class="checkout">/g) || []).length, 18);
+  // 18 before Soul Food Sunday; its 4 items each have a button in the section and in the order card.
+  assert.equal((html.match(/<div class="checkout">/g) || []).length, 26);
+  for (const id of ["soul-food-braised-oxtails", "soul-food-smothered-turkey-wings", "soul-food-extra-side", "soul-food-dessert"]) {
+    assert.equal((html.match(new RegExp('data-add="' + id + '"', "g")) || []).length, 2, id);
+  }
   assert.equal((html.match(/href="mailto:sales@paradiseabq\.com"/g) || []).length, 2); // order section and footer (Dec 16 2026)
   assert.equal((html.match(/class="contact-email"/g) || []).length, 2);
   const order = section(html, "order");
@@ -253,12 +259,15 @@ test("built page, indexing flag, and cart checkout", async () => {
 
     const unpriced = renderPage({ ...snap, PLATE_PRICE: null });
     assert.match(unpriced, /Price coming soon/);
-    assert.doesNotMatch(unpriced, /\$25/);
+    // Soul Food Sunday's Braised Oxtails plate is $25 on its own, so check the weekly plates and marquee.
+    assert.doesNotMatch(section(unpriced, "plates"), /\$25/);
+    assert.doesNotMatch(unpriced.match(/<div class="marquee">[\s\S]*?<\/ul>\s*<\/div>\s*<\/div>/)?.[0] ?? "", /\$25/);
 
     const priced = renderPage({ ...snap, PLATE_PRICE: "$28" });
     assert.match(priced, /\$28/);
     assert.doesNotMatch(priced, /Price coming soon/);
-    assert.doesNotMatch(priced, /\$25/);
+    assert.doesNotMatch(section(priced, "plates"), /\$25/);
+    assert.doesNotMatch(priced.match(/<div class="marquee">[\s\S]*?<\/ul>\s*<\/div>\s*<\/div>/)?.[0] ?? "", /\$25/);
 
     const open = renderPage({ ...snap, INDEXABLE: true });
     assert.doesNotMatch(open, /noindex/);
@@ -274,7 +283,7 @@ test("built page, indexing flag, and cart checkout", async () => {
     for (const key of Object.keys(cfg)) assert.doesNotMatch(key, /ORDER_URL$/, key);
     assert.doesNotMatch(html, /Order with PayPal/);
     assert.doesNotMatch(html, /class="btn btn-buy"[^>]*target="_blank"/);
-    assert.equal((html.match(/data-add="/g) || []).length, 18);
+    assert.equal((html.match(/data-add="/g) || []).length, 26); // 18 weekly + 8 Soul Food Sunday (Dec 17 2026)
     assert.match(html, /<script src="cart\.js" defer><\/script>/);
     assert.match(html, /id="cart-drawer"/);
     assert.match(html, /id="cart-fab"/);
@@ -627,9 +636,9 @@ test("pickup time and place appear in the notices, pickup tiles, and cart", asyn
   await runBuild();
   const html = await readFile(indexPath, "utf8");
   const cart = await readFile(join(root, "public", "cart.js"), "utf8");
-  assert.equal(html.split("3:00–5:00 PM · 900 Valencia Dr SE, Albuquerque").length - 1, 3, "hero notice, pickup tile, order notice");
+  assert.equal(html.split("3:00–5:00 PM · 900 Valencia Dr SE, Albuquerque").length - 1, 4, "hero notice, pickup tile, order notice, Soul Food Sunday");
   assert.ok(html.includes("Friday / Saturday / Sunday"), "Friday-Sunday stays");
-  assert.ok(cart.includes("Pickup only · Friday, Saturday or Sunday, 3:00–5:00 PM · 900 Valencia Dr SE, Albuquerque · Friday orders close Thursday 5:00 PM MT, Saturday orders close Friday 5:00 PM MT, Sunday orders close Saturday 5:00 PM MT"));
+  assert.ok(cart.includes("Pickup only · Friday, Saturday or Sunday, 3:00–5:00 PM · 900 Valencia Dr SE, Albuquerque · Friday orders close Thursday 5:00 PM MT, Saturday orders close Friday 5:00 PM MT, Sunday (Soul Food Sunday) orders close Saturday 6:00 PM MT"));
   assert.ok(cart.includes("Pickup is Friday, Saturday or Sunday, 3:00–5:00 PM, at 900 Valencia Dr SE, Albuquerque."));
   assert.doesNotMatch(cart, /text you/i);
   assert.doesNotMatch(html, /Coming soon/);

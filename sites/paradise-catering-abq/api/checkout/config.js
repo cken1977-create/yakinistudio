@@ -1,5 +1,5 @@
 import { credentials, paypalEnv } from "../../lib/paypal.mjs";
-import { orderingWindow, menu, DRINKS, PLATE_SIDES, DESSERTS, BOWL_BASES, PICKUP_DAYS } from "../../lib/pricing.mjs";
+import { orderingWindow, menu, DRINKS, PLATE_SIDES, DESSERTS, BOWL_BASES, PICKUP_DAYS, SOUL_FOOD_SIDES, SOUL_FOOD_DESSERTS, SOUL_FOOD_SUNDAY_CUTOFF } from "../../lib/pricing.mjs";
 import { sendJson } from "../../lib/http.mjs";
 import { capacityFromEnv } from "../../lib/capacity-blob.mjs";
 import { checkoutNow, testSoldOutDays } from "../../lib/checkout-clock.mjs";
@@ -45,7 +45,8 @@ export async function handleConfig(req, res, deps = {}) {
     capacityAvailable,
     soldOut,
     items,
-    choices: { drinks: DRINKS, sides: PLATE_SIDES, desserts: DESSERTS, bases: BOWL_BASES, days: PICKUP_DAYS },
+    choices: { drinks: DRINKS, sides: PLATE_SIDES, desserts: DESSERTS, bases: BOWL_BASES, days: PICKUP_DAYS, soulFoodSides: SOUL_FOOD_SIDES, soulFoodDesserts: SOUL_FOOD_DESSERTS },
+    soulFoodSundayCutoff: SOUL_FOOD_SUNDAY_CUTOFF.text,
   });
 }
 

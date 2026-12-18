@@ -25,7 +25,11 @@
     "strawberry-lemonade": { name: "Strawberry lemonade", kind: "lemonade", price: 4 },
     "mango-lemonade": { name: "Mango lemonade", kind: "lemonade", price: 4 },
     "sweet-tea": { name: "Sweet tea", kind: "tea", price: 2 },
-    "dessert-cup": { name: "Dessert cup", kind: "dessert", price: 4 }
+    "dessert-cup": { name: "Dessert cup", kind: "dessert", price: 4 },
+    "soul-food-braised-oxtails": { name: "Braised Oxtails plate", kind: "sfs-plate", price: 25, menu: "soul-food-sunday" },
+    "soul-food-smothered-turkey-wings": { name: "Smothered Turkey Wings plate", kind: "sfs-plate", price: 20, menu: "soul-food-sunday" },
+    "soul-food-extra-side": { name: "Extra side (Soul Food Sunday)", kind: "sfs-side", price: 4, menu: "soul-food-sunday" },
+    "soul-food-dessert": { name: "Dessert (Soul Food Sunday)", kind: "sfs-dessert", price: 5, menu: "soul-food-sunday" }
   };
   var DRINKS = [
     ["blueberry-lemonade", "Blueberry lemonade"],
@@ -36,6 +40,8 @@
   var SIDES = [["vegetable-medley", "Vegetable medley"], ["creole-street-corn", "Creole street corn"]];
   var DESSERTS = [["peach-cobbler-pudding", "Peach Cobbler Cheesecake Pudding"], ["lemon-pound-cake-pudding", "Lemon Blueberry Cheesecake Pudding"]];
   var BASES = [["garlic-mashed-potatoes", "Garlic mashed potatoes"], ["turmeric-basil-rice", "Turmeric basil rice"]];
+  var SFS_SIDES = [["mac-and-cheese", "Mac & Cheese"], ["smoked-collards", "Smoked Collards"], ["candied-yams", "Candied Yams"]];
+  var SFS_DESSERTS = [["peach-cobbler-pudding", "Peach Cobbler Pudding"], ["lemon-blueberry-cheesecake-pudding", "Lemon Blueberry Cheesecake Pudding"]];
   var DAYS = [["friday", "Friday"], ["saturday", "Saturday"], ["sunday", "Sunday"]];
   var RULES = {
     plate: [
@@ -46,11 +52,18 @@
     bowl: [{ key: "base", label: "Base (required)", options: BASES }],
     lemonade: [],
     tea: [],
-    dessert: [{ key: "dessert", label: "Flavor", options: DESSERTS }]
+    dessert: [{ key: "dessert", label: "Flavor", options: DESSERTS }],
+    "sfs-plate": [
+      { key: "side1", label: "First side (required)", options: SFS_SIDES },
+      { key: "side2", label: "Second side (required)", options: SFS_SIDES }
+    ],
+    "sfs-side": [{ key: "side", label: "Side (required)", options: SFS_SIDES }],
+    "sfs-dessert": [{ key: "flavor", label: "Dessert (required)", options: SFS_DESSERTS }]
   };
   var INCLUDES = {
     plate: "Includes garlic toast, mango pineapple slaw, a drink, one side and a mini dessert cup.",
-    bowl: "Pick your base. No dessert comes with bowls; add a dessert cup for $4."
+    bowl: "Pick your base. No dessert comes with bowls; add a dessert cup for $4.",
+    "sfs-plate": "Soul Food Sunday, Sunday pickup only. Served over rice with corn bread. Choose two sides."
   };
 
   var state = {
@@ -246,7 +259,39 @@
     return "That day";
   }
 
+  // Soul Food Sunday orders close Saturday 6:00 PM MT (Clarence, Dec 17 2026). Friday and Saturday close 5 PM the day before.
   var CUTOFF_DAY = { friday: "Thursday", saturday: "Friday", sunday: "Saturday" };
+  var CUTOFF_TIME = { friday: "5:00 PM", saturday: "5:00 PM", sunday: "6:00 PM" };
+  var CUTOFF_SHORT = { friday: "5 PM", saturday: "5 PM", sunday: "6 PM" };
+  var WEEKLY_CUTOFF_NOTE = "Friday orders close Thursday 5:00 PM MT, Saturday orders close Friday 5:00 PM MT, Sunday (Soul Food Sunday) orders close Saturday 6:00 PM MT";
+
+  function menuOf(id) { return ITEMS[id] && ITEMS[id].menu === "soul-food-sunday" ? "soul-food-sunday" : "weekly"; }
+  function cartMenus() {
+    var m = { weekly: false, soulFood: false, soulFoodPlate: false };
+    state.lines.forEach(function (l) {
+      if (menuOf(l.id) === "soul-food-sunday") {
+        m.soulFood = true;
+        if (ITEMS[l.id].kind === "sfs-plate") m.soulFoodPlate = true;
+      } else m.weekly = true;
+    });
+    return m;
+  }
+  function dayLabel(dayId) {
+    return dayId === "sunday" ? "Sunday (Soul Food Sunday)" : dayName(dayId);
+  }
+  /* Why a pickup day cannot take this cart, or "" when it can. */
+  function menuBlock(dayId) {
+    var m = cartMenus();
+    if (dayId === "sunday" && m.weekly) return "Sunday pickup is Soul Food Sunday only. Remove the weekly menu items to pick Sunday, or choose Friday or Saturday.";
+    if (dayId !== "sunday" && m.soulFood) return "Soul Food Sunday items are for Sunday pickup only.";
+    return "";
+  }
+  function cartMenuProblem() {
+    var m = cartMenus();
+    if (m.weekly && m.soulFood) return "Weekly menu items are for Friday or Saturday pickup, and Soul Food Sunday items are for Sunday pickup. Please order them separately.";
+    if (m.soulFood && !m.soulFoodPlate) return "Please add a Soul Food Sunday plate to your order.";
+    return "";
+  }
 
   function isClosed(dayId) {
     var closed = state.config && state.config.closed;
@@ -259,7 +304,7 @@
 
   function closedText(dayId) {
     return dayName(dayId) + " pickup is closed. Ordering for " + dayName(dayId) + " pickup closed " +
-      (CUTOFF_DAY[dayId] || "the day before") + " at 5:00 PM MT. Please choose another pickup day or call " + PHONE_DISPLAY + ".";
+      (CUTOFF_DAY[dayId] || "the day before") + " at " + (CUTOFF_TIME[dayId] || "5:00 PM") + " MT. Please choose another pickup day or call " + PHONE_DISPLAY + ".";
   }
 
   function soldOutText(dayId) {
@@ -271,7 +316,7 @@
   }
 
   function everyDayUnavailable() {
-    return DAYS.every(function (d) { return isUnavailableDay(d[0]); });
+    return DAYS.every(function (d) { return isUnavailableDay(d[0]) || !!menuBlock(d[0]); });
   }
 
   function unavailableSummary() {
@@ -281,6 +326,11 @@
       if (isClosed(d[0])) closedNames.push(d[1]);
       else if (isSoldOut(d[0])) soldNames.push(d[1]);
     });
+    var m = cartMenus();
+    if (m.soulFood && !m.weekly && isSoldOut("sunday")) return "Sunday (Soul Food Sunday) is sold out for this weekend. Please call " + PHONE_DISPLAY + ".";
+    if (m.weekly && !m.soulFood && (isClosed("friday") || isSoldOut("friday")) && (isClosed("saturday") || isSoldOut("saturday"))) {
+      return "Friday and Saturday pickup are closed or sold out for this weekend, and Sunday pickup is Soul Food Sunday only. Please call " + PHONE_DISPLAY + ".";
+    }
     if (!closedNames.length && soldNames.length === 3) return "Friday, Saturday and Sunday are sold out for this weekend. Please call " + PHONE_DISPLAY + ".";
     var parts = [];
     if (closedNames.length) parts.push(closedNames.join(" and ") + (closedNames.length > 1 ? " pickups are" : " pickup is") + " closed");
@@ -291,17 +341,21 @@
   function checkoutFormHtml() {
     var c = state.customer;
     var dates = (state.config && state.config.dates) || {};
-    if (isUnavailableDay(state.pickupDay)) state.pickupDay = "";
+    if (isUnavailableDay(state.pickupDay) || menuBlock(state.pickupDay)) state.pickupDay = "";
+    var menus = cartMenus();
+    if (!state.pickupDay && menus.soulFood && !menus.weekly && !isUnavailableDay("sunday")) state.pickupDay = "sunday";
     return '<h3 class="cart-section-title">Pickup day</h3>' +
       '<fieldset class="pickup-days"><legend class="cart-legend">Pickup only, choose a day (required)</legend>' +
       DAYS.map(function (d) {
         var date = dates[d[0]] ? " · " + formatDate(dates[d[0]]) : "";
         var sold = isSoldOut(d[0]);
         var closed = isClosed(d[0]);
-        var off = sold || closed;
-        var tag = closed ? ' <span class="sold-out-tag">Closed · orders closed ' + CUTOFF_DAY[d[0]] + ' 5 PM</span>'
-          : (sold ? ' <span class="sold-out-tag">Sold out</span>' : ' <span class="cutoff-tag">Order by ' + CUTOFF_DAY[d[0]] + ' 5 PM</span>');
-        return '<label class="' + (off ? "is-sold-out" : "") + '"' + (off ? ' aria-disabled="true"' : "") + '><input type="radio" name="pickupDay" value="' + d[0] + '"' + (off ? " disabled" : "") + (state.pickupDay === d[0] && !off ? " checked" : "") + '> ' + d[1] + esc(date) + tag + '</label>';
+        var blocked = menuBlock(d[0]);
+        var off = sold || closed || !!blocked;
+        var tag = closed ? ' <span class="sold-out-tag">Closed · orders closed ' + CUTOFF_DAY[d[0]] + ' ' + CUTOFF_SHORT[d[0]] + '</span>'
+          : (sold ? ' <span class="sold-out-tag">Sold out</span>' : ' <span class="cutoff-tag">Order by ' + CUTOFF_DAY[d[0]] + ' ' + CUTOFF_SHORT[d[0]] + '</span>');
+        if (blocked && !sold && !closed) tag = ' <span class="cutoff-tag">' + esc(blocked) + '</span>';
+        return '<label class="' + (off ? "is-sold-out" : "") + '"' + (off ? ' aria-disabled="true"' : "") + '><input type="radio" name="pickupDay" value="' + d[0] + '"' + (off ? " disabled" : "") + (state.pickupDay === d[0] && !off ? " checked" : "") + '> ' + esc(dayLabel(d[0])) + esc(date) + tag + '</label>';
       }).join("") + '</fieldset>' +
       '<h3 class="cart-section-title">Your details</h3>' +
       '<div class="cart-field"><label for="cust-name">Name (required)</label><input id="cust-name" name="name" autocomplete="name" maxlength="80" value="' + esc(c.name) + '"></div>' +
@@ -317,13 +371,16 @@
 
   function render() {
     if (state.view === "confirm" && state.confirmation) return renderConfirm();
-    var html = '<p class="cart-note">Pickup only · Friday, Saturday or Sunday, 3:00–5:00 PM · 900 Valencia Dr SE, Albuquerque · Friday orders close Thursday 5:00 PM MT, Saturday orders close Friday 5:00 PM MT, Sunday orders close Saturday 5:00 PM MT</p>';
+    var html = '<p class="cart-note">Pickup only · Friday, Saturday or Sunday, 3:00–5:00 PM · 900 Valencia Dr SE, Albuquerque · Friday orders close Thursday 5:00 PM MT, Saturday orders close Friday 5:00 PM MT, Sunday (Soul Food Sunday) orders close Saturday 6:00 PM MT</p>';
     html += linesHtml();
     if (state.lines.length) {
       html += '<div class="cart-totals"><div class="cart-total-row"><span>Total</span><b id="cart-total">' + money(total()) + '</b></div></div>';
       html += '<div id="checkout-area">';
-      if (state.config && state.config.open === false) {
-        html += '<p class="cart-error">Online ordering is closed right now. Friday orders close Thursday 5:00 PM MT, Saturday orders close Friday 5:00 PM MT, and Sunday orders close Saturday 5:00 PM MT.</p>' +
+      var menuProblem = cartMenuProblem();
+      if (menuProblem) {
+        html += '<p class="cart-error" id="cart-menu-problem">' + esc(menuProblem) + '</p>' + fallbackHtml("Need help?");
+      } else if (state.config && state.config.open === false) {
+        html += '<p class="cart-error">Online ordering is closed right now. ' + WEEKLY_CUTOFF_NOTE + '.</p>' +
           fallbackHtml("Need to order?");
       } else if (capacityPaused()) {
         html += '<p class="cart-error">Online ordering is unavailable right now. Please call ' + PHONE_DISPLAY + '.</p>' +
@@ -348,7 +405,7 @@
     body.innerHTML = html;
     state.buttonsRendered = false;
     bindForm();
-    if (state.lines.length && state.config && state.config.available && state.config.open !== false && !capacityPaused() && !everyDayUnavailable()) mountButtons();
+    if (state.lines.length && !cartMenuProblem() && state.config && state.config.available && state.config.open !== false && !capacityPaused() && !everyDayUnavailable()) mountButtons();
   }
 
   function readForm() {
@@ -375,6 +432,7 @@
     readForm();
     if (capacityPaused()) return "Online ordering is unavailable right now. Please call " + PHONE_DISPLAY + ".";
     if (!state.pickupDay) return "Please choose a pickup day: Friday, Saturday or Sunday.";
+    if (menuBlock(state.pickupDay)) return menuBlock(state.pickupDay);
     if (isClosed(state.pickupDay)) return closedText(state.pickupDay);
     if (isSoldOut(state.pickupDay)) return soldOutText(state.pickupDay);
     if (state.customer.name.trim().length < 2) return "Please enter your name.";
