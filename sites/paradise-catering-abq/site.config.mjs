@@ -63,6 +63,12 @@ export const BOWL_PRICE = "$15";
 /** Price for each lemonade and dessert cup add-on. */
 export const ADDON_PRICE = "$4";
 
+/** Soul Food Sunday prices (Sunday pickup, orders close Saturday 6:00 PM MT). */
+export const SOUL_FOOD_OXTAIL_PRICE = "$25";
+export const SOUL_FOOD_TURKEY_PRICE = "$20";
+export const SOUL_FOOD_EXTRA_SIDE_PRICE = "$4";
+export const SOUL_FOOD_DESSERT_PRICE = "$5";
+
 /** Price for a sweet tea add-on (changed from $4 to $2 on Dec 15 2026). */
 export const SWEET_TEA_PRICE = "$2";
 

@@ -28,7 +28,11 @@ test("server price table matches the menu: plates $25, bowls $15, lemonades and 
     assert.equal(m[id].cents, 400, id);
   }
   assert.equal(m["sweet-tea"].cents, 200, "sweet-tea");
-  assert.equal(Object.keys(m).length, 9);
+  assert.equal(m["soul-food-braised-oxtails"].cents, 2500);
+  assert.equal(m["soul-food-smothered-turkey-wings"].cents, 2000);
+  assert.equal(m["soul-food-extra-side"].cents, 400);
+  assert.equal(m["soul-food-dessert"].cents, 500);
+  assert.equal(Object.keys(m).length, 13);
 });
 
 test("server totals a mixed cart from its own price table", () => {

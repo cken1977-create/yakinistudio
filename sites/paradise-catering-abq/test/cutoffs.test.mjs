@@ -41,8 +41,12 @@ test("each pickup day closes at 5:00 PM MT the day before (winter, MST)", () => 
   assert.deepEqual(w.dates, { friday: "2026-12-18", saturday: "2026-12-19", sunday: "2026-12-20" });
 });
 
-test("after Saturday 5:00 PM MT the window moves to the next weekend, with every day open", () => {
-  const w = orderingWindow(new Date(SAT_500));
+test("after Saturday 6:00 PM MT the window moves to the next weekend, with every day open", () => {
+  // Soul Food Sunday closes Saturday 6:00 PM MT (Clarence, Dec 17 2026): at Saturday 5:00 PM this weekend still shows.
+  const at5 = orderingWindow(new Date(SAT_500));
+  assert.deepEqual(at5.dates, { friday: "2026-12-18", saturday: "2026-12-19", sunday: "2026-12-20" });
+  assert.deepEqual(at5.closed, { friday: true, saturday: true, sunday: false });
+  const w = orderingWindow(new Date("2026-12-20T01:00:00Z")); // Sat Dec 19 6:00 PM MST
   assert.deepEqual(w.dates, { friday: "2026-12-25", saturday: "2026-12-26", sunday: "2026-12-27" });
   assert.deepEqual(w.closed, { friday: false, saturday: false, sunday: false });
   const sun = orderingWindow(new Date("2026-12-20T20:00:00Z"));
@@ -61,9 +65,13 @@ test("cutoffs follow Mountain Daylight Time in summer (MDT, UTC-6)", () => {
   // Friday July 2 2027 closes Saturday pickup at 5:00 PM MDT.
   assert.equal(pickupDateClosed("2027-07-03", new Date("2027-07-02T22:59:00Z")), false);
   assert.equal(pickupDateClosed("2027-07-03", new Date("2027-07-02T23:00:00Z")), true);
-  // Saturday July 3 2027 closes Sunday pickup at 5:00 PM MDT, then next weekend shows.
+  // Saturday July 3 2027 closes Soul Food Sunday pickup at 6:00 PM MDT, then next weekend shows.
   assert.equal(orderingWindow(new Date("2027-07-03T22:59:00Z")).dates.sunday, "2027-07-04");
-  assert.equal(orderingWindow(new Date("2027-07-03T23:00:00Z")).dates.friday, "2027-07-09");
+  assert.equal(orderingWindow(new Date("2027-07-03T23:00:00Z")).dates.sunday, "2027-07-04"); // Sat 5:00 PM MDT, still open
+  assert.equal(pickupDateClosed("2027-07-04", new Date("2027-07-03T23:59:00Z")), false); // Sat 5:59 PM MDT
+  assert.equal(pickupDateClosed("2027-07-04", new Date("2027-07-04T00:00:00Z")), true); // Sat 6:00 PM MDT
+  assert.equal(orderingWindow(new Date("2027-07-03T23:59:00Z")).dates.friday, "2027-07-02");
+  assert.equal(orderingWindow(new Date("2027-07-04T00:00:00Z")).dates.friday, "2027-07-09");
 });
 
 test("cutoffs stay at 5:00 PM local across the daylight saving changes", () => {
@@ -77,10 +85,12 @@ test("cutoffs stay at 5:00 PM local across the daylight saving changes", () => {
   assert.equal(pickupDateClosed("2026-10-30", new Date("2026-10-29T23:00:00Z")), true); // Thu 5:00 PM MDT
   assert.equal(pickupDateClosed("2026-11-06", new Date("2026-11-05T23:59:00Z")), false); // Thu 4:59 PM MST
   assert.equal(pickupDateClosed("2026-11-06", new Date("2026-11-06T00:00:00Z")), true); // Thu 5:00 PM MST
-  // Sunday of the change weekend rolls to the next weekend at Saturday 5 PM local.
+  // Sunday of the change weekend rolls to the next weekend at Saturday 6 PM local (Soul Food Sunday).
   // Saturday March 13 2027 is still MST; clocks move forward early Sunday March 14.
   assert.equal(orderingWindow(new Date("2027-03-13T23:59:00Z")).dates.sunday, "2027-03-14"); // Sat 4:59 PM MST
-  assert.equal(orderingWindow(new Date("2027-03-14T00:00:00Z")).dates.friday, "2027-03-19"); // Sat 5:00 PM MST
+  assert.equal(orderingWindow(new Date("2027-03-14T00:00:00Z")).dates.friday, "2027-03-12"); // Sat 5:00 PM MST, Sunday still open
+  assert.equal(orderingWindow(new Date("2027-03-14T00:59:00Z")).dates.sunday, "2027-03-14"); // Sat 5:59 PM MST
+  assert.equal(orderingWindow(new Date("2027-03-14T01:00:00Z")).dates.friday, "2027-03-19"); // Sat 6:00 PM MST
 });
 
 test("a closed pickup day is refused with its own cutoff, and an unknown date is closed", () => {
@@ -143,7 +153,10 @@ function post(body) {
 
 function orderBody(pickupDay) {
   return {
-    items: [{ id: "sweet-tea", qty: 1 }],
+    // Sunday pickup sells Soul Food Sunday only (Dec 17 2026).
+    items: pickupDay === "sunday"
+      ? [{ id: "soul-food-braised-oxtails", qty: 1, choices: { side1: "mac-and-cheese", side2: "candied-yams" } }]
+      : [{ id: "sweet-tea", qty: 1 }],
     pickupDay,
     customer: { name: "Ada Lovelace", phone: "5055550100", email: "ada@example.com" },
   };
@@ -206,14 +219,17 @@ test("capture refuses an approved order whose pickup day closed before payment, 
   assert.equal(res.statusCode, 409);
   assert.equal(res.json.error, "day_closed");
   assert.match(res.json.message, /You have not been charged/);
-  res = await run(SAT_500, "Sunday", "2026-12-20");
+  res = await run(SAT_500, "Sunday", "2026-12-20"); // Sat 5:00 PM: Soul Food Sunday still open until 6:00 PM
+  assert.equal(res.statusCode, 200);
+  assert.equal(captures, 1);
+  res = await run("2026-12-20T01:00:00Z", "Sunday", "2026-12-20"); // Sat 6:00 PM MST
   assert.equal(res.statusCode, 409);
   assert.equal(res.json.error, "day_closed");
-  assert.equal(captures, 0);
+  assert.equal(captures, 1, "no capture after the Saturday 6 PM cutoff");
 
   res = await run(FRI_459, "Saturday", "2026-12-19");
   assert.equal(res.statusCode, 200);
-  assert.equal(captures, 1);
+  assert.equal(captures, 2);
 });
 
 test("capture of an order that is already paid still returns the confirmation after the cutoff", async () => {
@@ -239,7 +255,7 @@ test("config reports each day's closed state and the per-day cutoffs", async () 
   });
   assert.equal(res.statusCode, 200);
   assert.deepEqual(res.json.closed, { friday: true, saturday: true, sunday: false });
-  assert.equal(res.json.cutoffs.sunday, "Saturday 5:00 PM MT");
+  assert.equal(res.json.cutoffs.sunday, "Saturday 6:00 PM MT");
   assert.equal(res.json.open, true);
 });
 
@@ -250,7 +266,7 @@ test("page and cart copy no longer say all orders close Thursday", async () => {
     assert.doesNotMatch(text, /Order by Thu(rsday)? 5|· Orders close Thursday|closed Thursday at 5:00 PM MST|ORDER_BY = "Thursday/i, f);
   }
   const cart = await readFile(join(root, "assets", "cart.js"), "utf8");
-  assert.match(cart, /Friday orders close Thursday 5:00 PM MT, Saturday orders close Friday 5:00 PM MT, Sunday orders close Saturday 5:00 PM MT/);
+  assert.match(cart, /Friday orders close Thursday 5:00 PM MT, Saturday orders close Friday 5:00 PM MT, Sunday \(Soul Food Sunday\) orders close Saturday 6:00 PM MT/);
   assert.match(cart, /isClosed\(dayId\)/);
   assert.match(cart, /closed · orders closed |Closed · orders closed /);
 });

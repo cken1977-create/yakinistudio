@@ -32,6 +32,23 @@ export const BOWL_BASES = [
   { id: "turmeric-basil-rice", label: "Turmeric basil rice" },
 ];
 
+/** Soul Food Sunday plate sides. Each plate needs two picks. */
+export const SOUL_FOOD_SIDES = [
+  { id: "mac-and-cheese", label: "Mac & Cheese" },
+  { id: "smoked-collards", label: "Smoked Collards" },
+  { id: "candied-yams", label: "Candied Yams" },
+];
+
+/** Soul Food Sunday dessert flavors ($5). */
+export const SOUL_FOOD_DESSERTS = [
+  { id: "peach-cobbler-pudding", label: "Peach Cobbler Pudding" },
+  { id: "lemon-blueberry-cheesecake-pudding", label: "Lemon Blueberry Cheesecake Pudding" },
+];
+
+/** Which menu a pickup day sells. Sunday pickup sells the Soul Food Sunday menu only. */
+export const MENU_WEEKLY = "weekly";
+export const MENU_SOUL_FOOD_SUNDAY = "soul-food-sunday";
+
 export const PICKUP_DAYS = [
   { id: "friday", label: "Friday" },
   { id: "saturday", label: "Saturday" },
@@ -49,6 +66,12 @@ export const CHOICE_RULES = {
   lemonade: [],
   tea: [],
   dessert: [{ key: "dessert", label: "Dessert cup", options: DESSERTS }],
+  "sfs-plate": [
+    { key: "side1", label: "First side", options: SOUL_FOOD_SIDES },
+    { key: "side2", label: "Second side", options: SOUL_FOOD_SIDES },
+  ],
+  "sfs-side": [{ key: "side", label: "Side", options: SOUL_FOOD_SIDES }],
+  "sfs-dessert": [{ key: "flavor", label: "Dessert", options: SOUL_FOOD_DESSERTS }],
 };
 
 function dollars(text, fallbackCents) {
@@ -76,6 +99,11 @@ export function menu(cfg = siteConfig) {
     "mango-lemonade": { name: "Mango lemonade", kind: "lemonade", cents: addon },
     "sweet-tea": { name: "Sweet tea", kind: "tea", cents: sweetTea },
     "dessert-cup": { name: "Dessert cup", kind: "dessert", cents: addon },
+    // Soul Food Sunday (Sunday pickup only).
+    "soul-food-braised-oxtails": { name: "Braised Oxtails plate (Soul Food Sunday)", kind: "sfs-plate", cents: dollars(cfg.SOUL_FOOD_OXTAIL_PRICE, 2500), menu: MENU_SOUL_FOOD_SUNDAY },
+    "soul-food-smothered-turkey-wings": { name: "Smothered Turkey Wings plate (Soul Food Sunday)", kind: "sfs-plate", cents: dollars(cfg.SOUL_FOOD_TURKEY_PRICE, 2000), menu: MENU_SOUL_FOOD_SUNDAY },
+    "soul-food-extra-side": { name: "Extra side (Soul Food Sunday)", kind: "sfs-side", cents: dollars(cfg.SOUL_FOOD_EXTRA_SIDE_PRICE, 400), menu: MENU_SOUL_FOOD_SUNDAY },
+    "soul-food-dessert": { name: "Dessert (Soul Food Sunday)", kind: "sfs-dessert", cents: dollars(cfg.SOUL_FOOD_DESSERT_PRICE, 500), menu: MENU_SOUL_FOOD_SUNDAY },
   };
 }
 
@@ -143,6 +171,7 @@ export function priceCart(input, cfg = siteConfig) {
       id,
       name: item.name,
       kind: item.kind,
+      menu: item.menu || MENU_WEEKLY,
       qty,
       unitCents: item.cents,
       lineCents,
@@ -154,6 +183,35 @@ export function priceCart(input, cfg = siteConfig) {
   const subtotalCents = lines.reduce((sum, l) => sum + l.lineCents, 0);
   if (subtotalCents <= 0) throw new OrderError("Your cart is empty.");
   return { lines, subtotalCents, totalCents: subtotalCents, currency: "USD" };
+}
+
+/** Sunday pickup sells Soul Food Sunday only; Friday and Saturday sell the weekly menu only. */
+export function assertCartMatchesPickupDay(priced, pickupDay) {
+  const lines = priced?.lines || [];
+  const soulFood = lines.filter((l) => l.menu === MENU_SOUL_FOOD_SUNDAY);
+  const weekly = lines.filter((l) => l.menu !== MENU_SOUL_FOOD_SUNDAY);
+  if (pickupDay === "sunday" && weekly.length) {
+    throw new OrderError(
+      "Sunday pickup is Soul Food Sunday only. Please remove the weekly menu items (" +
+        weekly.map((l) => l.name).join(", ") +
+        ") or choose Friday or Saturday pickup.",
+      409,
+      "menu_day_mismatch",
+    );
+  }
+  if (pickupDay !== "sunday" && soulFood.length) {
+    throw new OrderError(
+      "Soul Food Sunday items are for Sunday pickup only. Please choose Sunday pickup, or remove: " +
+        soulFood.map((l) => l.name).join(", ") +
+        ".",
+      409,
+      "menu_day_mismatch",
+    );
+  }
+  if (pickupDay === "sunday" && soulFood.length && !soulFood.some((l) => l.kind === "sfs-plate")) {
+    throw new OrderError("Please add a Soul Food Sunday plate to your order.", 400, "plate_required");
+  }
+  return priced;
 }
 
 /** Customer details: name, phone and email required (the order confirmation goes by email). Pickup day required. */
@@ -209,16 +267,31 @@ function iso(p) {
 
 const PICKUP_DAY_IDS = ["friday", "saturday", "sunday"];
 const PICKUP_DAY_NAMES = { friday: "Friday", saturday: "Saturday", sunday: "Sunday" };
-const CUTOFF_DAY_NAMES = { friday: "Thursday", saturday: "Friday", sunday: "Saturday" };
+
+/**
+ * Soul Food Sunday orders close Saturday 6:00 PM Mountain time, the day before
+ * the Sunday pickup (Clarence, Dec 17 2026). Friday and Saturday keep their own
+ * cutoffs, 5:00 PM the day before pickup.
+ */
+export const SOUL_FOOD_SUNDAY_CUTOFF = Object.freeze({
+  daysBefore: 1,
+  dayName: "Saturday",
+  hour: 18,
+  minute: 0,
+  text: "Saturday 6:00 PM MT",
+});
+
+const CUTOFF_DAY_NAMES = { friday: "Thursday", saturday: "Friday", sunday: SOUL_FOOD_SUNDAY_CUTOFF.dayName };
 
 /** Customer-facing cutoff for each pickup day. Times are Albuquerque (Mountain) time. */
 export const DAY_CUTOFF_TEXT = {
   friday: "Thursday 5:00 PM MT",
   saturday: "Friday 5:00 PM MT",
-  sunday: "Saturday 5:00 PM MT",
+  sunday: SOUL_FOOD_SUNDAY_CUTOFF.text,
 };
 export const CUTOFFS_TEXT =
-  "Friday orders close Thursday 5:00 PM MT, Saturday orders close Friday 5:00 PM MT, Sunday orders close Saturday 5:00 PM MT";
+  "Friday orders close Thursday 5:00 PM MT, Saturday orders close Friday 5:00 PM MT, Sunday (Soul Food Sunday) orders close " +
+  SOUL_FOOD_SUNDAY_CUTOFF.text;
 
 function localKey(y, m, d, hour, minute) {
   return (((y * 100 + m) * 100 + d) * 100 + hour) * 100 + minute;
@@ -226,16 +299,39 @@ function localKey(y, m, d, hour, minute) {
 
 /**
  * A pickup date closes at 5:00 PM Albuquerque time on the day before it:
- * Friday pickup closes Thursday 5:00 PM, Saturday pickup closes Friday 5:00 PM,
- * Sunday pickup closes Saturday 5:00 PM. Compared on the Albuquerque calendar,
+ * Friday pickup closes Thursday 5:00 PM, Saturday pickup closes Friday 5:00 PM.
+ * Sunday pickup (Soul Food Sunday) closes Saturday 6:00 PM, see SOUL_FOOD_SUNDAY_CUTOFF. Compared on the Albuquerque calendar,
  * so daylight saving changes do not move the cutoff.
  */
 export function pickupDateClosed(isoDate, now = new Date()) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(isoDate || ""))) return true;
   const [y, m, d] = isoDate.split("-").map(Number);
+  // Sunday pickups are Soul Food Sunday and close Saturday 6:00 PM.
+  const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  const c = weekday === 0 ? SOUL_FOOD_SUNDAY_CUTOFF : { daysBefore: 1, hour: 17, minute: 0 };
+  const before = addDays(y, m, d, -c.daysBefore);
+  const p = denverParts(now);
+  return localKey(p.year, p.month, p.day, p.hour, p.minute) >= localKey(before.year, before.month, before.day, c.hour, c.minute);
+}
+
+/** True once 5:00 PM Albuquerque time on the day before isoDate has passed. */
+function closedAtDayBefore(isoDate, now) {
+  const [y, m, d] = isoDate.split("-").map(Number);
   const before = addDays(y, m, d, -1);
   const p = denverParts(now);
   return localKey(p.year, p.month, p.day, p.hour, p.minute) >= localKey(before.year, before.month, before.day, 17, 0);
+}
+
+/**
+ * Soul Food Sunday date on offer: the coming Sunday, or the Sunday after it
+ * once that Sunday's Saturday 6:00 PM MT cutoff has passed.
+ */
+export function soulFoodSundayDate(now = new Date()) {
+  const p = denverParts(now);
+  const ahead = (7 - p.weekday) % 7; // Sunday -> 0
+  let sunday = addDays(p.year, p.month, p.day, ahead);
+  if (pickupDateClosed(iso(sunday), now)) sunday = addDays(sunday.year, sunday.month, sunday.day, 7);
+  return iso(sunday);
 }
 
 /**
@@ -261,7 +357,7 @@ export function orderingWindow(now = new Date()) {
   const dates = {
     friday: iso(friday),
     saturday: iso(addDays(friday.year, friday.month, friday.day, 1)),
-    sunday: iso(addDays(friday.year, friday.month, friday.day, 2)),
+    sunday: soulFoodSundayDate(now),
   };
   const closed = {};
   for (const day of PICKUP_DAY_IDS) closed[day] = pickupDateClosed(dates[day], now);
@@ -284,7 +380,8 @@ export function assertOrderingOpen(now = new Date()) {
 export function pickupDayClosedMessage(day) {
   const name = PICKUP_DAY_NAMES[day] || "That day";
   const cutoffDay = CUTOFF_DAY_NAMES[day];
-  const when = cutoffDay ? ` Ordering for ${name} pickup closed ${cutoffDay} at 5:00 PM MT.` : "";
+  const time = day === "sunday" ? "6:00 PM" : "5:00 PM";
+  const when = cutoffDay ? ` Ordering for ${name} pickup closed ${cutoffDay} at ${time} MT.` : "";
   return `${name} pickup is closed.${when} Please choose another pickup day or call (505) 895-9558.`;
 }
 
