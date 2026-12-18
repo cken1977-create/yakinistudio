@@ -18,7 +18,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       'Reviewer: can read everything and change nothing (for a board treasurer or the CPA).',
       'Finance admin (Clarence): gives people their finance role and sets the fiscal year. The admin role alone does not approve money.',
     ],
-    links: [{ label: 'Books overview', href: '/admin/books' }],
+    links: [{ label: 'Books overview', href: '/admin/books' }, { label: 'Practice lessons (sample data)', href: '/admin/books/practice' }],
   },
   {
     id: 'weekly', title: 'Every week', who: 'Enterer or bookkeeper, then the approver',
