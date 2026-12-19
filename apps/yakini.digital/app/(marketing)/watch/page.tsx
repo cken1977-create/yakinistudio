@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { SiteShell } from '@/components/SiteShell'
 import { FinalCta } from '@/components/site/Sections'
 import { SECTIONS_CSS } from '@/components/site/content'
-import { CLIPS, FULL, FULL_CHAPTERS, SHOWCASE } from '@/lib/watch'
+import { CLIPS, FULL, FULL_CHAPTERS, NONPROFIT, SHOWCASE } from '@/lib/watch'
 import { VideoCard } from './VideoCard'
 import { WATCH_CSS } from './watch-css'
 
@@ -53,6 +54,12 @@ export default function WatchPage() {
           <div className="wv-grid">
             {CLIPS.map((v, i) => <VideoCard key={v.id} v={v} label={`Video ${i + 1} of ${CLIPS.length}`} />)}
           </div>
+        </section>
+
+        <section className="wv-section" aria-labelledby="wv-nonprofit">
+          <h2 id="wv-nonprofit" className="wv-h2">Nonprofit system walkthrough</h2>
+          <p className="wv-lead">A guided tour of an office system built for nonprofits. <Link className="wv-open" href="/watch/nonprofit">Open it on its own page</Link> to share one clean link.</p>
+          <VideoCard v={NONPROFIT} label="Nonprofit walkthrough" />
         </section>
 
         {SHOWCASE.length > 0 && (

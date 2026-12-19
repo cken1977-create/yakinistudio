@@ -61,6 +61,20 @@ export const FULL_CHAPTERS = (FULL?.chapters ?? []).map((c) => {
   return { id: c.id, at: c.at, title: v?.title ?? c.id, time: `${m}:${String(sec).padStart(2, '0')}` }
 })
 
+/**
+ * Nonprofit System Walkthrough (generic, unbranded cut with captions, Dec 2026): its own page at
+ * /watch/nonprofit and a section on /watch. Kept out of ALL so /watch/[clip] does not also build it.
+ */
+export const NONPROFIT: Video = {
+  id: 'nonprofit',
+  title: 'Nonprofit System Walkthrough',
+  sub: 'A guided tour of an office system for nonprofits: staff sign-in, participants, services, case notes, tasks, funder reports and donor records, all under the organization\u2019s own name.',
+  duration: '9:24',
+  seconds: 564,
+  src: `${MEDIA_ORIGIN}/yakini/2026-12-18/nonprofit-system-walkthrough.mp4`,
+  poster: `${MEDIA_ORIGIN}/yakini/2026-12-18/nonprofit-system-walkthrough-poster.jpg`,
+}
+
 /** "See what we build" reel(s). The section stays hidden while this is empty. */
 export const SHOWCASE: Video[] = []
 

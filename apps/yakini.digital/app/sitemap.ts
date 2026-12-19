@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next'
-import { ALL } from '@/lib/watch'
+import { ALL, NONPROFIT } from '@/lib/watch'
 import { isSpanishReadyPath, localizePath } from '@/lib/i18n/locale'
 
 // Bump this date whenever public page content changes, so search engines re-crawl.
@@ -40,5 +40,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     ...PAGES.map((path) => entry(path, path === '/' ? 1 : 0.7)),
     ...ALL.map((v) => entry(`/watch/${v.id}`, 0.5)),
+    entry(`/watch/${NONPROFIT.id}`, 0.5),
   ]
 }
