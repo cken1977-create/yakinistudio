@@ -124,3 +124,15 @@ test("cutoffs follow America/Denver across the March daylight saving change", ()
   assert.equal(pickupFor("Friday", at("2027-03-18T22:59:00Z")).open, true);
   assert.equal(pickupFor("Friday", at("2027-03-18T23:00:00Z")).closed, true);
 });
+
+test("pickupFor accepts an explicit date, so a caller can choose the next open Sunday by date", () => {
+  const t = at("2026-12-20T23:31:00Z"); // Sunday Dec 20, 4:31 PM MT
+  for (const d of ["Sunday, December 27", "December 27", "12/27", "next Sunday"]) {
+    const p = pickupFor(d, t);
+    assert.equal(p.open, true, d);
+    assert.equal(p.day, "Sunday");
+    assert.equal(p.date, "Sunday, December 27");
+  }
+  assert.equal(pickupFor("Sunday December 20", t).closed, true);
+  assert.equal(pickupFor("Monday, December 28", t), null);
+});

@@ -276,6 +276,28 @@ export function orderWindow(nowMs = Date.now()) {
   };
 }
 
+const MONTHS = { january: 1, jan: 1, february: 2, feb: 2, march: 3, mar: 3, april: 4, apr: 4, may: 5, june: 6, jun: 6, july: 7, jul: 7, august: 8, aug: 8, september: 9, sep: 9, sept: 9, october: 10, oct: 10, november: 11, nov: 11, december: 12, dec: 12 };
+// A calendar date named by the caller, e.g. "Sunday, December 27", "December 27th" or "12/27". Null if none or not a real date.
+function explicitDate(day, p) {
+  const raw = String(day ?? "").toLowerCase();
+  let y = null, m = null, d = null;
+  let mm = raw.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
+  if (mm) { y = Number(mm[1]); m = Number(mm[2]); d = Number(mm[3]); }
+  if (!mm) {
+    mm = raw.match(/\b(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sept|sep|october|oct|november|nov|december|dec)\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b/);
+    if (mm) { m = MONTHS[mm[1]]; d = Number(mm[2]); }
+  }
+  if (!mm) {
+    mm = raw.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
+    if (mm) { m = Number(mm[1]); d = Number(mm[2]); if (mm[3]) y = Number(mm[3]) < 100 ? 2000 + Number(mm[3]) : Number(mm[3]); }
+  }
+  if (!m || !d || m > 12 || d > 31) return null;
+  if (!y) { y = p.year; if (m < p.month - 6) y += 1; }
+  const t = new Date(Date.UTC(y, m - 1, d));
+  if (t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) return null;
+  return iso({ year: y, month: m, day: d });
+}
+
 function dayIdOf(day) {
   const d = norm(day);
   if (d.includes("fri")) return "friday";
@@ -293,17 +315,28 @@ function plusWeek(isoDate) {
 // If that date's cutoff has passed, it is reported as closed (never silently moved to next week) and
 // nextDate is the next date that weekday is available. "next Sunday" means the Sunday after the nearest one.
 export function pickupFor(day, nowMs = Date.now()) {
-  const id = dayIdOf(day);
-  if (!id) return null;
   const now = new Date(nowMs);
   const p = denverParts(now);
+  let id = dayIdOf(day);
+  if (!id && explicitDate(day, p)) id = "friday"; // date only, e.g. "December 27"; the weekday comes from the date
+  if (!id) return null;
   const target = { friday: 5, saturday: 6, sunday: 0 }[id];
   let date = iso(addDays(p.year, p.month, p.day, (target - p.weekday + 7) % 7));
-  if (/\bnext\b/.test(norm(day))) date = plusWeek(date);
+  const explicit = explicitDate(day, p);
+  if (explicit) date = explicit;
+  else if (/\bnext\b/.test(norm(day))) date = plusWeek(date);
+  let useId = id;
+  if (explicit) {
+    const [yy, mm2, dd] = date.split("-").map(Number);
+    const wd = new Date(Date.UTC(yy, mm2 - 1, dd)).getUTCDay();
+    const byWd = { 5: "friday", 6: "saturday", 0: "sunday" }[wd];
+    if (!byWd) return null; // a date that is not a pickup day
+    useId = byWd;
+  }
   const closed = pickupDateClosed(date, now);
   let nextDate = date;
   while (pickupDateClosed(nextDate, now)) nextDate = plusWeek(nextDate);
-  return { id, day: DAY_NAMES[id], date: spoken(date), isoDate: date, closed, open: !closed, nextDate: spoken(nextDate), nextIsoDate: nextDate, cutoff: DAY_CUTOFFS[id].text, thisWeekend: !weekendWindow(now).closed.friday };
+  return { id: useId, day: DAY_NAMES[useId], date: spoken(date), isoDate: date, closed, open: !closed, nextDate: spoken(nextDate), nextIsoDate: nextDate, cutoff: DAY_CUTOFFS[useId].text, thisWeekend: !weekendWindow(now).closed.friday };
 }
 
 export function closedDayMessage(pickup) {
