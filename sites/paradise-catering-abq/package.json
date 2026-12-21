@@ -7,6 +7,6 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@vercel/blob": "2.9.0"
+    "@vercel/blob": "3.0.0"
   }
 }
